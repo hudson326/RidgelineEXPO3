@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ridgeline — Arkansas Hunting Scout</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #F5F1E8;
+    --bg-panel: #FFFFFF;
+    --ink: #1E2A20;
+    --ink-soft: #4A5A4C;
+    --ink-faint: #8A9488;
+    --line: #D8D2C0;
+    --line-strong: #C2B9A0;
+    --rust: #B5502F;
+    --rust-dark: #8A3C22;
+    --moss: #4A6741;
+    --moss-dark: #34492D;
+    --amber: #C48A2E;
+    --paper-line: rgba(30,42,32,0.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, var(--paper-line) 39px, var(--paper-line) 40px),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    line-height:1.5;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px;}
+
+  header{border-bottom:1px solid var(--line-strong); background:var(--bg); position:sticky; top:0; z-index:50;}
+  .headbar{display:flex; align-items:center; justify-content:space-between; padding:18px 0;}
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand-mark{width:34px; height:34px; flex-shrink:0;}
+  .brand-name{font-family:'Fraunces',serif; font-weight:600; font-size:22px; letter-spacing:0.2px;}
+  .brand-tag{font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--ink-faint); letter-spacing:1.5px; text-transform:uppercase; margin-top:1px;}
+  .weather-widget{display:flex; align-items:center; gap:10px; padding:6px 14px; background:var(--bg-panel); border:1px solid var(--line-strong); border-radius:20px; font-family:'JetBrains Mono',monospace; font-size:12.5px; color:var(--ink-soft);}
+  .weather-widget .wx-temp{font-weight:600; color:var(--ink);}
+  .weather-widget .wx-wind{display:flex; align-items:center; gap:4px;}
+  .weather-widget .wx-arrow{display:inline-block; transition:transform .3s;}
+  .weather-widget .wx-divider{color:var(--line-strong);}
+  .weather-widget .wx-loc{color:var(--ink-faint); font-size:11px;}
+  nav{display:flex; gap:28px; align-items:center;}
+  nav a{color:var(--ink-soft); text-decoration:none; font-size:14.5px; font-weight:500; transition:color .15s; cursor:pointer;}
+  nav a:hover{color:var(--rust);}
+  .nav-cta{background:var(--moss); color:#F5F1E8 !important; padding:9px 18px; border-radius:3px; font-weight:600 !important;}
+  .nav-cta:hover{background:var(--moss-dark); color:#F5F1E8 !important;}
+
+  .hero{padding:56px 0 40px; border-bottom:1px solid var(--line);}
+  .hero-grid{display:grid; grid-template-columns:1.1fr 0.9fr; gap:48px; align-items:end;}
+  .eyebrow{font-family:'JetBrains Mono',monospace; font-size:11.5px; letter-spacing:2px; text-transform:uppercase; color:var(--rust); margin-bottom:14px; display:flex; align-items:center; gap:8px;}
+  .eyebrow::before{content:''; width:20px; height:1.5px; background:var(--rust); display:inline-block;}
+  h1{font-family:'Fraunces',serif; font-weight:600; font-size:46px; line-height:1.08; letter-spacing:-0.5px; margin-bottom:16px;}
+  h1 em{font-style:italic; color:var(--moss);}
+  .hero-sub{font-size:16.5px; color:var(--ink-soft); max-width:480px; margin-bottom:24px;}
+  .hero-stats{display:flex; gap:0; border-top:1px solid var(--line-strong);}
+  .hstat{flex:1; padding:14px 18px 0; border-right:1px solid var(--line);}
+  .hstat:last-child{border-right:none;}
+  .hstat-num{font-family:'Fraunces',serif; font-size:26px; font-weight:600; color:var(--moss-dark);}
+  .hstat-label{font-family:'JetBrains Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--ink-faint); margin-top:2px;}
+
+  .hero-panel{background:var(--bg-panel); border:1px solid var(--line-strong); border-radius:4px; padding:18px;}
+  .hero-panel-label{font-family:'JetBrains Mono',monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:1.5px; color:var(--ink-faint); margin-bottom:10px; display:flex; justify-content:space-between;}
+  .search-row{display:flex; gap:8px; margin-bottom:12px;}
+  select, input[type=text], textarea{
+    font-family:'Inter',sans-serif; font-size:14px; padding:10px 12px; border:1px solid var(--line-strong);
+    border-radius:3px; background:#fff; color:var(--ink); flex:1;
+  }
+  textarea{width:100%; resize:vertical; min-height:60px;}
+  .search-btn{background:var(--rust); color:#fff; border:none; padding:10px 20px; border-radius:3px; font-weight:600; font-size:14px; cursor:pointer; transition:background .15s;}
+  .search-btn:hover{background:var(--rust-dark);}
+  .ghost-btn{background:transparent; color:var(--moss-dark); border:1px solid var(--line-strong); padding:8px 14px; border-radius:3px; font-weight:600; font-size:13px; cursor:pointer; transition:.15s;}
+  .ghost-btn:hover{background:var(--bg);}
+  .quicklist{display:flex; flex-wrap:wrap; gap:6px;}
+  .qchip{font-size:12.5px; padding:5px 10px; background:var(--bg); border:1px solid var(--line); border-radius:20px; cursor:pointer; color:var(--ink-soft); transition:.15s;}
+  .qchip:hover, .qchip.active{border-color:var(--moss); color:var(--moss-dark); background:#EEF2E9;}
+
+  section{padding:52px 0;}
+  .section-head{display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:24px; border-bottom:1px solid var(--line); padding-bottom:14px;}
+  .section-head h2{font-family:'Fraunces',serif; font-size:26px; font-weight:600;}
+  .section-head p{color:var(--ink-faint); font-size:13.5px; margin-top:4px; font-family:'JetBrains Mono',monospace;}
+
+  .map-layout{display:grid; grid-template-columns:1fr 340px; gap:0; border:1px solid var(--line-strong); border-radius:4px; overflow:hidden;}
+  #map{height:560px; width:100%; background:#E8E4D6; cursor:default;}
+  #map.pin-mode{cursor:crosshair;}
+  .map-reset-btn{position:absolute; z-index:1000; top:12px; left:12px; background:var(--bg-panel); border:1px solid var(--line-strong); border-radius:4px; padding:8px 12px; font-family:'JetBrains Mono',monospace; font-size:11.5px; cursor:pointer; color:var(--ink-soft); box-shadow:0 1px 4px rgba(0,0,0,0.12); display:flex; align-items:center; gap:6px;}
+  .map-reset-btn:hover{background:var(--bg);}
+  .map-layer-toggle{position:absolute; z-index:1000; top:12px; right:12px; display:flex; background:var(--bg-panel); border:1px solid var(--line-strong); border-radius:4px; overflow:hidden; box-shadow:0 1px 4px rgba(0,0,0,0.12);}
+  .map-layer-btn{font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:500; padding:8px 10px; background:transparent; border:none; cursor:pointer; color:var(--ink-soft);}
+  .map-layer-btn.active{background:var(--moss); color:#fff;}
+  .map-layer-btn:not(.active):hover{background:var(--bg);}
+  .leaflet-control-zoom a{width:34px !important; height:34px !important; line-height:34px !important; font-size:18px !important;}
+  .map-banner{position:absolute; z-index:1000; top:12px; left:50%; transform:translateX(-50%); background:var(--rust); color:#fff; font-size:12.5px; font-weight:600; padding:8px 16px; border-radius:20px; display:none; align-items:center; gap:8px; box-shadow:0 2px 8px rgba(0,0,0,0.15);}
+  .map-banner.show{display:flex;}
+  .map-wrap{position:relative;}
+
+  .map-side{background:var(--bg-panel); border-left:1px solid var(--line-strong); display:flex; flex-direction:column;}
+  .map-layout.with-rules{grid-template-columns:1fr 340px 300px;}
+  .rules-panel{background:var(--bg-panel); border-left:1px solid var(--line-strong); display:flex; flex-direction:column; max-height:560px; overflow-y:auto;}
+  .rules-panel-head{padding:14px 18px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:flex-start; gap:8px;}
+  .rules-panel-title{font-family:'Fraunces',serif; font-weight:600; font-size:16px; line-height:1.3;}
+  .rules-panel-sub{font-size:12px; color:var(--ink-faint); font-family:'JetBrains Mono',monospace; margin-top:2px;}
+  .rules-close{background:none; border:none; font-size:20px; line-height:1; color:var(--ink-faint); cursor:pointer; padding:2px 4px; flex-shrink:0;}
+  .rules-close:hover{color:var(--rust);}
+  .rules-panel-body{padding:16px 18px;}
+
+  .assistant-fab{position:fixed; bottom:24px; right:24px; z-index:500; background:var(--moss); color:#F5F1E8; border:none; border-radius:24px; padding:14px 20px; font-family:'Fraunces',serif; font-weight:600; font-size:14px; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,0.22); display:flex; align-items:center; gap:8px; transition:background .15s;}
+  .assistant-fab:hover{background:var(--moss-dark);}
+  .assistant-panel{position:fixed; bottom:24px; right:24px; z-index:501; width:360px; max-width:calc(100vw - 32px); height:480px; max-height:calc(100vh - 100px); background:var(--bg-panel); border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 8px 30px rgba(0,0,0,0.25); display:none; flex-direction:column; overflow:hidden;}
+  .assistant-panel.open{display:flex;}
+  .assistant-header{background:var(--moss-dark); color:#F5F1E8; padding:14px 16px; display:flex; justify-content:space-between; align-items:center;}
+  .assistant-header .a-title{font-family:'Fraunces',serif; font-weight:600; font-size:15px;}
+  .assistant-header .a-sub{font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#C9DABF; margin-top:1px;}
+  .assistant-close{background:none; border:none; color:#F5F1E8; font-size:20px; cursor:pointer; line-height:1; padding:2px 6px;}
+  .assistant-close:hover{opacity:0.8;}
+  .assistant-messages{flex:1; overflow-y:auto; padding:14px 16px; display:flex; flex-direction:column; gap:10px; background:var(--bg);}
+  .a-msg{max-width:85%; padding:9px 12px; border-radius:10px; font-size:13.5px; line-height:1.5;}
+  .a-msg.bot{background:var(--bg-panel); border:1px solid var(--line); align-self:flex-start; border-bottom-left-radius:2px;}
+  .a-msg.user{background:var(--moss); color:#F5F1E8; align-self:flex-end; border-bottom-right-radius:2px;}
+  .a-msg .a-label{font-family:'JetBrains Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:0.5px; opacity:0.65; margin-bottom:3px;}
+  .assistant-suggestions{padding:10px 16px; display:flex; flex-wrap:wrap; gap:6px; border-top:1px solid var(--line); background:var(--bg-panel);}
+  .a-suggestion{font-size:11.5px; padding:5px 10px; background:var(--bg); border:1px solid var(--line); border-radius:14px; cursor:pointer; color:var(--ink-soft);}
+  .a-suggestion:hover{border-color:var(--moss); color:var(--moss-dark);}
+  .assistant-input-row{display:flex; gap:8px; padding:12px; border-top:1px solid var(--line); background:var(--bg-panel);}
+  .assistant-input-row input{flex:1;}
+  .assistant-input-row button{background:var(--rust); color:#fff; border:none; border-radius:3px; padding:0 16px; font-weight:600; cursor:pointer;}
+  .assistant-input-row button:hover{background:var(--rust-dark);}
+  @media (max-width: 1100px){
+    .map-layout.with-rules{grid-template-columns:1fr 340px;}
+    .rules-panel{grid-column:1 / -1; border-left:none; border-top:1px solid var(--line-strong); max-height:none;}
+  }
+  .tabs{display:flex; border-bottom:1px solid var(--line);}
+  .tab{flex:1; text-align:center; padding:12px 8px; font-family:'JetBrains Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--ink-faint); cursor:pointer; border-bottom:2px solid transparent;}
+  .tab.active{color:var(--moss-dark); border-bottom-color:var(--moss); background:#F7F4EC;}
+  .map-side-head{padding:12px 18px; border-bottom:1px solid var(--line); font-family:'JetBrains Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--ink-faint); display:flex; justify-content:space-between; align-items:center; gap:8px;}
+  .legend-dot{width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:6px;}
+  .panel-list{overflow-y:auto; flex:1; max-height:430px;}
+  .wma-item{padding:13px 18px; border-bottom:1px solid var(--line); cursor:pointer; transition:background .12s;}
+  .wma-item:hover{background:#F7F4EC;}
+  .wma-item.active{background:#EEF2E9; border-left:3px solid var(--moss);}
+  .wma-name{font-weight:600; font-size:13.5px; margin-bottom:2px;}
+  .wma-meta{font-size:11.5px; color:var(--ink-faint); display:flex; gap:10px; flex-wrap:wrap;}
+  .wma-pressure{display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:600; padding:2px 7px; border-radius:10px; margin-top:6px;}
+  .pressure-low{background:#E7F0E3; color:var(--moss-dark);}
+  .pressure-med{background:#FBEDD6; color:#8A5F14;}
+  .pressure-high{background:#F7E2DB; color:var(--rust-dark);}
+  .no-data-badge{display:inline-block; font-size:10.5px; color:var(--ink-faint); margin-top:6px; font-family:'JetBrains Mono',monospace;}
+
+  .spot-item{padding:13px 18px; border-bottom:1px solid var(--line);}
+  .spot-name{font-weight:600; font-size:13.5px; margin-bottom:2px; display:flex; justify-content:space-between; align-items:center;}
+  .spot-species{font-size:11.5px; color:var(--rust-dark); font-weight:600; margin-bottom:4px;}
+  .spot-notes{font-size:12px; color:var(--ink-soft); line-height:1.5;}
+  .spot-del{background:none; border:none; color:var(--ink-faint); cursor:pointer; font-size:16px; line-height:1; padding:2px 4px;}
+  .spot-del:hover{color:var(--rust);}
+  .empty-state{padding:32px 18px; font-size:13px; color:var(--ink-faint); line-height:1.6;}
+
+  .river-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px;}
+  .river-card{background:var(--bg-panel); border:1px solid var(--line-strong); border-radius:4px; padding:16px 18px;}
+  .river-name{font-family:'Fraunces',serif; font-weight:600; font-size:16px; margin-bottom:2px;}
+  .river-loc{font-size:12px; color:var(--ink-faint); font-family:'JetBrains Mono',monospace; margin-bottom:12px;}
+  .river-readings{display:flex; gap:20px; margin-bottom:10px;}
+  .river-reading .num{font-family:'Fraunces',serif; font-size:22px; font-weight:600; color:#1C5A85;}
+  .river-reading .lab{font-size:11px; color:var(--ink-faint); margin-top:1px;}
+  .river-note{font-size:12.5px; color:var(--ink-soft); line-height:1.5; border-top:1px solid var(--line); padding-top:10px; margin-top:2px;}
+  .river-updated{font-size:11px; color:var(--ink-faint); font-family:'JetBrains Mono',monospace; margin-top:8px;}
+
+  .detail-grid{display:grid; grid-template-columns:1.3fr 1fr; gap:28px; margin-top:28px;}
+  .detail-card{background:var(--bg-panel); border:1px solid var(--line-strong); border-radius:4px; padding:22px;}
+  .detail-title{font-family:'Fraunces',serif; font-size:20px; font-weight:600; margin-bottom:4px;}
+  .detail-sub{font-size:13px; color:var(--ink-faint); font-family:'JetBrains Mono',monospace; margin-bottom:18px;}
+  .stat-row{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:20px;}
+  .stat-box{background:var(--bg); border:1px solid var(--line); border-radius:3px; padding:12px 14px;}
+  .stat-box .num{font-family:'Fraunces',serif; font-size:22px; font-weight:600; color:var(--moss-dark);}
+  .stat-box .lab{font-size:11px; color:var(--ink-faint); margin-top:2px;}
+  .chart-wrap{position:relative; height:220px; margin-top:6px;}
+  .species-tags{display:flex; gap:6px; flex-wrap:wrap; margin-top:14px;}
+  .stag{font-size:12px; padding:4px 10px; background:var(--bg); border:1px solid var(--line); border-radius:20px; color:var(--ink-soft);}
+  .no-data-panel{padding:36px 18px; text-align:center; color:var(--ink-faint); font-size:13.5px; line-height:1.7;}
+  .waterfowl-block{margin-top:18px; padding:16px; background:#EAF1F7; border:1px solid #C7D9E8; border-radius:4px;}
+  .waterfowl-block .wf-title{font-family:'JetBrains Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#1C5A85; font-weight:600; margin-bottom:10px; display:flex; align-items:center; gap:6px;}
+  .waterfowl-block .wf-row{display:flex; justify-content:space-between; font-size:13px; padding:5px 0; border-bottom:1px solid rgba(28,90,133,0.12);}
+  .waterfowl-block .wf-row:last-of-type{border-bottom:none;}
+  .waterfowl-block .wf-label{color:#3A5B72;}
+  .waterfowl-block .wf-val{font-weight:600; color:#0F3A57;}
+  .waterfowl-block .wf-note{font-size:12.5px; color:#2A4D66; margin-top:10px; padding-top:10px; border-top:1px solid rgba(28,90,133,0.15); line-height:1.6;}
+
+  .note-card{border-left:3px solid var(--amber); background:#FBF6EA;}
+  .note-card p{font-size:13.5px; color:var(--ink-soft); line-height:1.65;}
+  .note-card .lab-title{font-family:'JetBrains Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#8A5F14; margin-bottom:8px; font-weight:600;}
+
+  .pin-form-overlay{position:fixed; inset:0; background:rgba(30,42,32,0.45); z-index:1000; display:none; align-items:center; justify-content:center; padding:20px;}
+  .pin-form-overlay.show{display:flex;}
+  .pin-form{background:var(--bg-panel); border-radius:6px; padding:24px; width:100%; max-width:400px; max-height:90vh; overflow-y:auto;}
+  .pin-form h3{font-family:'Fraunces',serif; font-size:19px; font-weight:600; margin-bottom:4px;}
+  .pin-form .sub{font-size:12.5px; color:var(--ink-faint); margin-bottom:18px; font-family:'JetBrains Mono',monospace;}
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-bottom:5px;}
+  .field-error{font-size:12px; color:var(--rust); margin-top:4px; display:none;}
+  .field-error.show{display:block;}
+  .form-actions{display:flex; gap:8px; margin-top:18px;}
+  .form-actions button{flex:1;}
+
+  .coming{background:var(--moss-dark); color:#F5F1E8; padding:44px 0; margin-top:20px;}
+  .coming-grid{display:grid; grid-template-columns:1fr 1fr; gap:40px; align-items:center;}
+  .coming .eyebrow{color:#C9DABF;}
+  .coming .eyebrow::before{background:#C9DABF;}
+  .coming h3{font-family:'Fraunces',serif; font-size:28px; font-weight:600; margin-bottom:10px;}
+  .coming p{color:#D6E2CE; font-size:14.5px; max-width:440px;}
+  .coming-visual{border:1px dashed rgba(245,241,232,0.35); border-radius:4px; padding:20px; font-family:'JetBrains Mono',monospace; font-size:12px; color:#C9DABF;}
+  .coming-visual .row{display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(245,241,232,0.15);}
+  .coming-visual .row:last-child{border-bottom:none;}
+
+  footer{border-top:1px solid var(--line); padding:24px 0; text-align:center; font-size:12px; color:var(--ink-faint); font-family:'JetBrains Mono',monospace;}
+
+  .leaflet-popup-content-wrapper{border-radius:4px; font-family:'Inter',sans-serif;}
+  .popup-name{font-weight:600; font-size:14px; margin-bottom:2px;}
+  .popup-meta{font-size:12px; color:#666; margin-bottom:4px;}
+  .popup-notes{font-size:12px; color:#444; max-width:200px;}
+
+  .wma-label{
+    font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:500;
+    color:var(--moss-dark); background:#F5F1E8;
+    padding:2px 6px; border-radius:2px; border:1px solid var(--line-strong);
+    white-space:nowrap; cursor:pointer; box-shadow:0 1px 3px rgba(0,0,0,0.25);
+    transition:background .2s, color .2s, border-color .2s;
+  }
+  .wma-label:hover{background:#fff; border-color:var(--moss);}
+  .wma-label.active{background:var(--rust); color:#fff; border-color:var(--rust-dark); font-weight:600;}
+  .wma-label.approx{border-style:dashed; opacity:0.92;}
+  .no-location-note{font-size:12px; color:var(--ink-faint); margin-top:8px; font-family:'JetBrains Mono',monospace; display:flex; align-items:center; gap:6px;}
+
+  .mode-switcher{background:var(--bg-panel); border-bottom:1px solid var(--line-strong); position:sticky; top:73px; z-index:40;}
+  .mode-tabs{display:flex; gap:0;}
+  .mode-tab{flex:1; text-align:center; padding:16px 20px; cursor:pointer; border-bottom:3px solid transparent; transition:.15s;}
+  .mode-tab .mt-title{font-family:'Fraunces',serif; font-size:16px; font-weight:600; color:var(--ink-faint);}
+  .mode-tab .mt-sub{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--ink-faint); text-transform:uppercase; letter-spacing:1px; margin-top:2px;}
+  .mode-tab.active{border-bottom-color:var(--moss);}
+  .mode-tab.active .mt-title{color:var(--ink);}
+  .mode-tab:hover:not(.active){background:var(--bg);}
+
+  .listing-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px;}
+  .listing-card{background:var(--bg-panel); border:1px solid var(--line-strong); border-radius:4px; overflow:hidden;}
+  .listing-photo{height:140px; background:linear-gradient(135deg, #4A6741, #34492D); display:flex; align-items:center; justify-content:center; color:rgba(245,241,232,0.35); font-family:'JetBrains Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:1px;}
+  .listing-body{padding:16px 18px;}
+  .listing-top{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;}
+  .listing-name{font-family:'Fraunces',serif; font-weight:600; font-size:16.5px;}
+  .listing-price{font-family:'JetBrains Mono',monospace; font-weight:600; font-size:14px; color:var(--rust-dark); white-space:nowrap;}
+  .listing-meta{font-size:12px; color:var(--ink-faint); margin-bottom:10px;}
+  .listing-desc{font-size:13.5px; color:var(--ink-soft); line-height:1.55; margin-bottom:12px;}
+  .listing-contact{font-size:12.5px; border-top:1px solid var(--line); padding-top:10px; color:var(--moss-dark); font-weight:600;}
+  .listing-badge{display:inline-block; font-size:10.5px; padding:2px 8px; border-radius:10px; background:#EEF2E9; color:var(--moss-dark); font-weight:600; margin-left:8px;}
+  .leasing-hero{padding:48px 0 32px; border-bottom:1px solid var(--line);}
+
+  @media (max-width: 900px){
+    .hero-grid, .map-layout, .detail-grid, .coming-grid{grid-template-columns:1fr;}
+    #map{height:360px;}
+    .map-side{border-left:none; border-top:1px solid var(--line-strong);}
+    h1{font-size:34px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap headbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none">
+        <path d="M4 30 L14 12 L20 22 L26 8 L36 30" stroke="#4A6741" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="26" cy="8" r="2.5" fill="#B5502F"/>
+      </svg>
+      <div>
+        <div class="brand-name">Ridgeline</div>
+        <div class="brand-tag">Arkansas hunt scout</div>
+      </div>
+    </div>
+    <div class="weather-widget" id="weatherWidget">
+      <span class="wx-loc">Loading weather…</span>
+    </div>
+    <nav>
+      <a onclick="switchView('scouting'); scrollToSection('map-section')">WMA map</a>
+      <a onclick="switchView('scouting'); scrollToSection('farming-section')">Farming data</a>
+      <a onclick="switchView('scouting'); scrollToSection('rivers-section')">River levels</a>
+      <a class="nav-cta" onclick="switchView('leasing')">Lease land ↗</a>
+    </nav>
+  </div>
+</header>
+
+<div class="mode-switcher">
+  <div class="wrap mode-tabs">
+    <div class="mode-tab active" id="modeTabScouting" onclick="switchView('scouting')">
+      <div class="mt-title">Scouting tools</div>
+      <div class="mt-sub">WMA map · harvest info · farming &amp; river data</div>
+    </div>
+    <div class="mode-tab" id="modeTabLeasing" onclick="switchView('leasing')">
+      <div class="mt-title">Land leasing</div>
+      <div class="mt-sub">Find or list private hunting land</div>
+    </div>
+  </div>
+</div>
+
+<div id="view-scouting">
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Built on AGFC's official WMA roster</div>
+      <h1>Scout Arkansas <em>before</em><br>you set foot in the woods.</h1>
+      <p class="hero-sub">Every Wildlife Management Area in the state, searchable by county — plus a map where you mark and remember your own spots, privately.</p>
+      <div class="hero-stats">
+        <div class="hstat"><div class="hstat-num" id="wmaTotalStat">—</div><div class="hstat-label">WMAs listed</div></div>
+        <div class="hstat"><div class="hstat-num">75</div><div class="hstat-label">Counties covered</div></div>
+        <div class="hstat"><div class="hstat-num" id="pinTotalStat">0</div><div class="hstat-label">Your saved spots</div></div>
+      </div>
+    </div>
+    <div class="hero-panel">
+      <div class="hero-panel-label"><span>Find a WMA</span><span>Step 1 of 1</span></div>
+      <div class="search-row">
+        <select id="countySelect">
+          <option value="">All counties</option>
+        </select>
+      </div>
+      <button class="search-btn" style="width:100%; margin-bottom:14px;" onclick="focusSearch()">Search WMAs</button>
+      <div style="font-size:11.5px; color:var(--ink-faint); margin-bottom:14px; line-height:1.5;">Jumps to the map and shows every WMA in that county — labels marked * are placed near the county center since they're not surveyed yet.</div>
+      <div class="hero-panel-label" style="margin-bottom:8px;">Popular right now</div>
+      <div class="quicklist" id="quickList"></div>
+    </div>
+  </div>
+</section>
+
+<section id="map-section">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2>WMA map</h2>
+        <p>// click "add a spot" then tap the map to drop a private pin</p>
+      </div>
+      <button class="ghost-btn" id="pinModeBtn" onclick="togglePinMode()">+ Add a hunting spot</button>
+    </div>
+    <div class="map-layout">
+      <div class="map-wrap">
+        <div class="map-banner" id="pinBanner">Tap anywhere on the map to drop a pin</div>
+        <button class="map-reset-btn" onclick="resetMapView()"><i class="ti" style="font-style:normal;">&#8634;</i> Reset view</button>
+        <div class="map-layer-toggle">
+          <button class="map-layer-btn active" id="layerBtnMap" onclick="setMapLayer('topo')">Topo</button>
+          <button class="map-layer-btn" id="layerBtnSat" onclick="setMapLayer('satellite')">Satellite</button>
+          <button class="map-layer-btn" id="layerBtnHybrid" onclick="setMapLayer('hybrid')">Hybrid</button>
+          <button class="map-layer-btn" id="layerBtnStreets" onclick="setMapLayer('streets')">Streets</button>
+        </div>
+        <div id="map"></div>
+      </div>
+      <div class="map-side">
+        <div class="tabs">
+          <div class="tab active" id="tabWmas" onclick="switchTab('wmas')">WMAs</div>
+          <div class="tab" id="tabSpots" onclick="switchTab('spots')">My spots</div>
+        </div>
+        <div class="map-side-head" id="wmasHead">
+          <span>All WMAs <span id="wmaCount"></span></span>
+        </div>
+        <div class="panel-list" id="wmaList"></div>
+        <div class="panel-list" id="spotList" style="display:none;"></div>
+      </div>
+      <div class="rules-panel" id="rulesPanel" style="display:none;">
+        <div class="rules-panel-head">
+          <div>
+            <div class="rules-panel-title" id="rulesName">WMA name</div>
+            <div class="rules-panel-sub" id="rulesSub">— county · acreage —</div>
+          </div>
+          <button class="rules-close" onclick="closeRulesPanel()" aria-label="Close">&times;</button>
+        </div>
+        <div class="rules-panel-body" id="rulesBody"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="farming-section">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2>Farming &amp; crop data</h2>
+        <p>// what's growing nearby, and when it's coming out of the field</p>
+      </div>
+    </div>
+
+    <div class="detail-card" style="margin-bottom:24px;">
+      <div class="detail-title" style="font-size:17px;">Where this year's harvest stands</div>
+      <div class="detail-sub" id="progressAsOf">— USDA NASS Crop Progress, statewide —</div>
+      <div class="stat-row" style="grid-template-columns:repeat(3,1fr);">
+        <div class="stat-box"><div class="num">16%</div><div class="lab">Rice harvested</div></div>
+        <div class="stat-box"><div class="num">21%</div><div class="lab">Corn harvested</div></div>
+        <div class="stat-box"><div class="num">27%</div><div class="lab">Cotton bolls open</div></div>
+      </div>
+      <p style="font-size:12.5px; color:var(--ink-faint); margin-top:10px;">Corn is running well ahead of both last year (16%) and the five-year average (9%) at this point in the season. Rice nearly doubled its harvest pace in the most recent week. As row crops come out of the field in the Delta, expect deer to shift off cut fields toward standing cover and remaining food sources.</p>
+    </div>
+
+    <div class="hero-panel" style="margin-bottom:24px;">
+      <div class="hero-panel-label"><span>Look up a county</span><span>Step 1 of 1</span></div>
+      <div class="search-row">
+        <select id="farmCountySelect">
+          <option value="">Choose a county</option>
+        </select>
+        <button class="search-btn" onclick="lookupFarmCounty()">Search</button>
+      </div>
+    </div>
+
+    <div class="detail-grid" id="farmResultsGrid" style="display:none;">
+      <div class="detail-card">
+        <div class="detail-title" id="farmCountyName">County</div>
+        <div class="detail-sub" id="farmCountySub">— farming region —</div>
+        <p id="farmRegionDetail" style="font-size:14px; color:var(--ink-soft); margin-bottom:16px; line-height:1.6;"></p>
+
+        <div class="hero-panel-label" style="margin-bottom:8px;">Primary crops grown in this region</div>
+        <div class="species-tags" id="farmCropTags" style="margin-bottom:20px;"></div>
+
+        <div class="hero-panel-label" style="margin-bottom:8px;">Typical harvest windows</div>
+        <div style="font-size:13.5px; color:var(--ink); line-height:2;" id="farmHarvestWindow"></div>
+      </div>
+
+      <div class="detail-card note-card">
+        <div class="lab-title">About this data</div>
+        <p>The statewide harvest numbers above come straight from USDA NASS's weekly Crop Progress reports for Arkansas — real, current figures, updated through the season.</p>
+        <p style="margin-top:10px;">County lookups show the real regional farming pattern (sourced from Arkansas Farm Bureau and USDA's Census of Agriculture) rather than county-by-county numbers — that granularity isn't published anywhere for planting mix, and field-by-field harvest status or town-level "good year / bad year" calls aren't tracked in any public dataset at all. Those would need local reporting, not a government feed, to ever be real.</p>
+      </div>
+    </div>
+
+    <div id="farmEmptyState" class="empty-state" style="border:1px solid var(--line); border-radius:4px; background:var(--bg-panel); padding:32px;">
+      Search a county above to see its farming region, primary crops, and typical harvest timing.
+    </div>
+  </div>
+</section>
+
+<section id="rivers-section">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2>Rivers &amp; water levels</h2>
+        <p>// live USGS gauge readings across the state's key hunting rivers</p>
+      </div>
+    </div>
+    <div class="river-grid" id="riverGrid">
+      <div class="empty-state">Loading live gauge data…</div>
+    </div>
+    <div class="detail-card note-card" style="margin-top:20px;">
+      <div class="lab-title">About this data</div>
+      <p>Gage height and discharge readings above are pulled live from USGS's public real-time water data service — the same instrument network used by the National Weather Service and Army Corps of Engineers. These are real, current readings, not sample data.</p>
+      <p style="margin-top:10px;">This covers 6 gauges on major rivers relevant to hunting access and waterfowl flooding — expanding to more gauges (especially closer to specific WMAs) is a natural next step.</p>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div id="view-leasing" style="display:none;">
+
+<div class="leasing-hero">
+  <div class="wrap">
+    <div class="eyebrow">Lease private land</div>
+    <h1 style="font-size:36px;">Find land, or list <em>your</em> land.</h1>
+    <p class="hero-sub" style="margin-bottom:28px;">Landowners list acreage and season availability. Hunters browse and reach out directly. No booking fees yet — this is the early, contact-first version.</p>
+    <div class="hero-panel" style="max-width:640px;">
+      <div class="hero-panel-label"><span>Search listings</span><span></span></div>
+      <div class="search-row">
+        <select id="leaseCountySelect"><option value="">All counties</option></select>
+        <select id="leaseMaxPrice">
+          <option value="">Any price</option>
+          <option value="1500">Under $1,500</option>
+          <option value="3000">Under $3,000</option>
+          <option value="6000">Under $6,000</option>
+        </select>
+        <button class="search-btn" onclick="renderListings()">Search</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2>Available land</h2>
+        <p id="listingCount">// loading listings</p>
+      </div>
+      <button class="ghost-btn" onclick="openListingForm()">+ List your land</button>
+    </div>
+    <div class="listing-grid" id="listingGrid"></div>
+
+    <div class="detail-card note-card" style="margin-top:24px;">
+      <div class="lab-title">About land leasing here</div>
+      <p>This is an early, contact-exchange version — browse a listing and reach out to the landowner directly by phone or email. There's no in-site booking or payment yet, and no fee to list.</p>
+      <p style="margin-top:10px;">Listings you submit are saved to this site and visible to everyone who visits — don't include anything you wouldn't want public. A few example listings below are placeholders to show the layout; anything you add yourself is marked as yours.</p>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<footer class="wrap">Ridgeline · unofficial scouting tool · WMA roster, waterfowl regs, and river data sourced from AGFC and USGS</footer>
+
+<div class="pin-form-overlay" id="listingFormOverlay">
+  <div class="pin-form">
+    <h3>List your land</h3>
+    <div class="sub">// visible to everyone who visits this site</div>
+    <div class="field">
+      <label for="listName">Property name</label>
+      <input type="text" id="listName" placeholder="e.g. Cedar Creek Bottoms">
+      <div class="field-error" id="listNameError">Give the property a name.</div>
+    </div>
+    <div class="field">
+      <label for="listCounty">County</label>
+      <select id="listCounty"><option value="">Choose a county</option></select>
+      <div class="field-error" id="listCountyError">Pick a county.</div>
+    </div>
+    <div class="field">
+      <label for="listAcreage">Acreage</label>
+      <input type="text" id="listAcreage" placeholder="e.g. 240">
+    </div>
+    <div class="field">
+      <label for="listPrice">Season price ($)</label>
+      <input type="text" id="listPrice" placeholder="e.g. 2400">
+    </div>
+    <div class="field">
+      <label for="listSpecies">Game present</label>
+      <input type="text" id="listSpecies" placeholder="e.g. Whitetail deer, turkey, duck">
+    </div>
+    <div class="field">
+      <label for="listDesc">Description</label>
+      <textarea id="listDesc" placeholder="Terrain, access, stands/blinds already in place, rules..."></textarea>
+    </div>
+    <div class="field">
+      <label for="listContact">Contact info</label>
+      <input type="text" id="listContact" placeholder="Phone or email hunters should use">
+      <div class="field-error" id="listContactError">Add a way for hunters to reach you.</div>
+    </div>
+    <div class="form-actions">
+      <button class="ghost-btn" onclick="cancelListingForm()">Cancel</button>
+      <button class="search-btn" onclick="saveListingForm()">Publish listing</button>
+    </div>
+  </div>
+</div>
+
+<div class="pin-form-overlay" id="pinFormOverlay">
+  <div class="pin-form">
+    <h3>Save this spot</h3>
+    <div class="sub">// only visible to you</div>
+    <div class="field">
+      <label for="pinName">Spot name</label>
+      <input type="text" id="pinName" placeholder="e.g. Ridge stand, north fence line">
+      <div class="field-error" id="pinNameError">Give this spot a name.</div>
+    </div>
+    <div class="field">
+      <label for="pinSpecies">What do you hunt here?</label>
+      <input type="text" id="pinSpecies" placeholder="e.g. Whitetail deer, turkey">
+    </div>
+    <div class="field">
+      <label for="pinNotes">Notes</label>
+      <textarea id="pinNotes" placeholder="Sign, wind direction, access route, stand height..."></textarea>
+    </div>
+    <div class="form-actions">
+      <button class="ghost-btn" onclick="cancelPinForm()">Cancel</button>
+      <button class="search-btn" onclick="savePinForm()">Save spot</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ---- Arkansas counties ----
+const ARKANSAS_COUNTIES = [
+  "Arkansas","Ashley","Baxter","Benton","Boone","Bradley","Calhoun","Carroll","Chicot","Clark",
+  "Clay","Cleburne","Cleveland","Columbia","Conway","Craighead","Crawford","Crittenden","Cross","Dallas",
+  "Desha","Drew","Faulkner","Franklin","Fulton","Garland","Grant","Greene","Hempstead","Hot Spring",
+  "Howard","Independence","Izard","Jackson","Jefferson","Johnson","Lafayette","Lawrence","Lee","Lincoln",
+  "Little River","Logan","Lonoke","Madison","Marion","Miller","Mississippi","Monroe","Montgomery","Nevada",
+  "Newton","Ouachita","Perry","Phillips","Pike","Poinsett","Polk","Pope","Prairie","Pulaski",
+  "Randolph","St. Francis","Saline","Scott","Searcy","Sebastian","Sevier","Sharp","Stone","Union",
+  "Van Buren","Washington","White","Woodruff","Yell"
+];
+const countySel = document.getElementById('countySelect');
+ARKANSAS_COUNTIES.forEach(c=>{
+  const o = document.createElement('option'); o.value=c; o.textContent=c; countySel.appendChild(o);
+});
+
+// Approximate county-seat coordinates, used to center/zoom the map when a county is
+// searched. These are general reference points, not surveyed county centroids.
+const COUNTY_COORDS = {
+  "Arkansas":[34.30,-91.35],"Ashley":[33.20,-91.75],"Baxter":[36.33,-92.35],"Benton":[36.35,-94.20],
+  "Boone":[36.25,-93.10],"Bradley":[33.45,-92.15],"Calhoun":[33.55,-92.55],"Carroll":[36.35,-93.55],
+  "Chicot":[33.15,-91.25],"Clark":[34.05,-93.20],"Clay":[36.30,-90.55],"Cleburne":[35.65,-92.05],
+  "Cleveland":[33.85,-92.20],"Columbia":[33.20,-93.20],"Conway":[35.15,-92.65],"Craighead":[35.85,-90.65],
+  "Crawford":[35.55,-94.25],"Crittenden":[35.20,-90.30],"Cross":[35.30,-90.80],"Dallas":[33.75,-92.65],
+  "Desha":[33.80,-91.25],"Drew":[33.60,-91.70],"Faulkner":[35.15,-92.45],"Franklin":[35.55,-93.85],
+  "Fulton":[36.35,-91.85],"Garland":[34.50,-93.05],"Grant":[34.15,-92.45],"Greene":[36.15,-90.55],
+  "Hempstead":[33.65,-93.60],"Hot Spring":[34.30,-92.95],"Howard":[34.05,-93.98],"Independence":[35.65,-91.60],
+  "Izard":[36.10,-92.15],"Jackson":[35.60,-91.20],"Jefferson":[34.20,-91.95],"Johnson":[35.55,-93.45],
+  "Lafayette":[33.25,-93.55],"Lawrence":[36.15,-91.10],"Lee":[34.75,-90.75],"Lincoln":[34.00,-91.75],
+  "Little River":[33.65,-94.10],"Logan":[35.20,-93.65],"Lonoke":[34.75,-91.90],"Madison":[36.05,-93.75],
+  "Marion":[36.30,-92.65],"Miller":[33.35,-93.85],"Mississippi":[35.95,-89.95],"Monroe":[34.65,-91.25],
+  "Montgomery":[34.55,-93.65],"Nevada":[33.65,-93.35],"Newton":[35.90,-93.25],"Ouachita":[33.45,-92.85],
+  "Perry":[34.90,-92.85],"Phillips":[34.45,-90.85],"Pike":[34.10,-93.75],"Poinsett":[35.55,-90.65],
+  "Polk":[34.55,-94.10],"Pope":[35.40,-93.05],"Prairie":[34.75,-91.55],"Pulaski":[34.75,-92.30],
+  "Randolph":[36.30,-91.10],"St. Francis":[34.95,-90.70],"Saline":[34.55,-92.60],"Scott":[34.85,-94.05],
+  "Searcy":[35.95,-92.70],"Sebastian":[35.30,-94.25],"Sevier":[34.00,-94.35],"Sharp":[36.25,-91.60],
+  "Stone":[35.85,-92.35],"Union":[33.20,-92.65],"Van Buren":[35.60,-92.55],"Washington":[36.05,-94.15],
+  "White":[35.25,-91.75],"Woodruff":[35.10,-91.20],"Yell":[35.00,-93.35]
+};
+
+// ---- Full Arkansas WMA roster (name, counties, acreage) — from AGFC's official list ----
+const RAW_WMAS = [
+["Bayou Des Arc WMA",["White"],"953"],
+["Bayou Meto WMA",["Arkansas","Jefferson"],"33,832"],
+["Beaver Lake WMA",["Benton","Carroll","Madison"],"8,007"],
+["Bell Slough WMA",["Faulkner"],"2,040"],
+["Benson Creek Natural Area WMA",["Monroe"],"1,458"],
+["Beryl Anthony Lower Ouachita WMA",["Ashley","Union"],"7,020"],
+["Big Lake WMA",["Mississippi"],"12,320"],
+["Big Timber WMA",["Clark"],"45,000"],
+["Blevins WMA",["Hempstead"],"128"],
+["Blue Mountain WMA",["Logan"],"8,200"],
+["Brewer Lake Cypress Creek WMA",["Conway"],"1,200"],
+["Brushy Creek WMA",["Cross"],"215"],
+["Buffalo National River WMA",["Baxter","Marion","Newton","Searcy"],"95,730"],
+["Camp Robinson WMA",["Faulkner","Pulaski"],"26,675"],
+["Caney Creek WMA",["Howard","Montgomery","Pike","Polk"],"85,000"],
+["Casey Jones WMA",["Ashley","Drew"],"83,832"],
+["Cattail Marsh WMA",["Greene"],"78"],
+["Cedar Creek WMA",["Scott"],"103"],
+["Cherokee Prairie Natural Area WMA",["Franklin"],"566"],
+["Cherokee WMA",["Cleburne","Conway","Independence","Logan","Pope","Scott","Stone","Van Buren"],"62,203"],
+["Cove Creek Natural Area WMA",["Faulkner"],"228"],
+["Crossett Experimental Forest WMA",["Ashley"],"1,675"],
+["Cut-Off Creek WMA",["Drew"],"9,314"],
+["Cypress Bayou WMA",["Lonoke","White"],"2,478"],
+["Dardanelle WMA",["Franklin","Johnson","Logan","Pope","Yell"],"42,658"],
+["Dave Donaldson Black River WMA",["Clay","Greene","Randolph"],"21,150"],
+["DeGray Lake WMA",["Clark","Hot Spring"],"14,000"],
+["Departee Creek WMA",["White"],"450"],
+["DeQueen Lake WMA",["Sevier"],"8,792"],
+["Devil's Knob Natural Area WMA",["Izard"],"519"],
+["Dr. Lester Sitzes III Bois D'Arc WMA",["Hempstead"],"13,646"],
+["Earl Buss Bayou DeView WMA",["Poinsett"],"4,435"],
+["Ed Gordon Point Remove WMA",["Conway","Pope"],"8,694"],
+["Electric Island WMA",["Garland"],"115"],
+["Ethel WMA",["Arkansas"],"176"],
+["Falcon Bottoms Natural Area WMA",["Columbia","Lafayette","Nevada"],"2,787"],
+["Fort Chaffee WMA",["Crawford","Franklin","Sebastian"],"66,000"],
+["Freddie Black Choctaw Island WMA (East Unit)",["Desha"],"8,300"],
+["Freddie Black Choctaw Island WMA (West Unit)",["Desha"],"—"],
+["Frog Bayou WMA",["Crawford"],"812"],
+["Galla Creek WMA",["Pope"],"3,329"],
+["Garrett Hollow Natural Area WMA",["Washington"],"670"],
+["Gene Rush WMA",["Newton","Searcy"],"17,963"],
+["Greers Ferry Lake WMA",["Cleburne","Van Buren"],"9,914"],
+["Gum Flats WMA",["Howard","Pike"],"15,661"],
+["H. E. Flanagan Prairie Natural Area WMA",["Franklin"],"457"],
+["Hall Creek Barrens Natural Area WMA",["Cleveland"],"—"],
+["Harold E. Alexander Spring River WMA",["Sharp"],"13,859"],
+["Harris Brake WMA",["Perry"],"3,769"],
+["Henry Gray Hurricane Lake WMA",["White"],"17,524"],
+["Hobbs State Park – Conservation Area WMA",["Benton","Carroll","Madison"],"11,744"],
+["Holland Bottoms WMA",["Lonoke"],"6,190"],
+["Hope Upland WMA",["Hempstead"],"2,115"],
+["Howard County WMA",["Howard"],"26,000"],
+["Howard Hensley Searcy County WMA",["Searcy"],"170"],
+["Iron Mountain Natural Area WMA",["Polk"],"260"],
+["Jamestown Independence County WMA",["Independence"],"971"],
+["Jim Kress WMA",["Cleburne"],"14,527"],
+["Jones Point WMA",["Marion"],"1,200"],
+["Kingsland Prairie Natural Area WMA",["Cleveland"],"400"],
+["Lafayette County Natural Area WMA",["Lafayette"],"16,739"],
+["Lake Greeson Natural Area WMA",["Howard","Pike"],"200"],
+["Lee County WMA",["Lee"],"200"],
+["Little Bayou WMA",["Ashley"],"1,284"],
+["Little River WMA",["Hempstead","Little River"],"597"],
+["Loafer's Glory WMA",[],"2,616"],
+["Maumelle River WMA",["Pulaski"],"—"],
+["McIlroy Madison County WMA",["Madison"],"14,496"],
+["Mike Freeze Wattensaw WMA",["Prairie"],"19,184"],
+["Moro Big Pine Natural Area WMA",["Calhoun"],"16,000"],
+["Mount Magazine WMA",["Logan","Yell"],"120,000"],
+["Muddy Creek WMA",["Montgomery","Scott","Yell"],"146,206"],
+["Nacatoch Ravines Natural Area WMA",["Hempstead"],"645"],
+["Nimrod/Lloyd Millwood WMA",["Yell"],"3,550"],
+["Norfork Lake WMA",["Baxter"],"10,000"],
+["Ozan WMA",["Hempstead"],"580"],
+["Ozark Lake WMA",["Crawford","Franklin"],"7,834"],
+["Palmetto Flats Natural Area",["Little River"],"1,848"],
+["Petit Jean River WMA",["Yell"],"15,502"],
+["Pine City Natural Area WMA",["Monroe"],"870"],
+["Piney Creeks WMA",["Johnson","Newton","Pope"],"180,000"],
+["Poison Springs WMA",["Nevada","Ouachita"],"17,604"],
+["Prairie Bayou WMA",["Lonoke"],"453"],
+["Provo WMA",["Sevier"],"11,327"],
+["R. L. Hankins Mud Creek Upland WMA",["Randolph"],"1,025"],
+["Railroad Prairie Natural Area WMA",["Prairie"],"244"],
+["Rainey WMA",["Pope"],"488"],
+["Rex Hancock Black Swamp WMA",["Woodruff"],"7,221"],
+["Rick Evans Grandview Prairie WMA",["Hempstead"],"4,885"],
+["Ring Slough WMA",["Clay"],"83"],
+["River Bend WMA",["Perry"],"—"],
+["Roth Prairie Natural Area WMA",["Arkansas"],"41"],
+["Sandhills Natural Area WMA",["Miller"],"143"],
+["Scott Henderson Gulf Mountain WMA",["Van Buren"],"14,000"],
+["Seven Devils WMA",["Drew"],"5,032"],
+["Sheffield Nelson Dagmar WMA",["Monroe"],"9,720"],
+["Shirey Bay Rainey Brake WMA",["Lawrence"],"10,711"],
+["Slippery Hollow Natural Area WMA",["Marion"],"705"],
+["Spring Bank WMA",["Lafayette"],"701"],
+["St. Francis National Forest WMA",["Lee","Phillips"],"—"],
+["St. Francis Sunken Lands WMA",["Craighead","Greene","Poinsett","Clay"],"27,643"],
+["Stateline Sandponds Natural Area WMA",["Clay"],"4,000"],
+["Steve N. Wilson Raft Creek Bottoms WMA",["White"],"4,000"],
+["Sulphur River WMA",["Miller"],"16,681"],
+["Sweden Creek Natural Area WMA",["Madison"],"137"],
+["Sylamore WMA",["Baxter","Marion","Searcy","Stone"],"150,000"],
+["Terre Noire Natural Area WMA",["Clark"],"415"],
+["Trusten Holder WMA",["Arkansas","Desha"],"8,173"],
+["Two Bayou Creek WMA",["Ouachita"],"1,250"],
+["W.E. Brewer Scatter Creek WMA",["Greene"],"—"],
+["Warren Prairie Natural Area WMA",["Bradley","Drew"],"2,128"],
+["Wedington WMA",["Benton","Washington"],"16,000"],
+["White Cliffs Natural Area WMA",["Little River"],"573"],
+["White Rock WMA",["Crawford","Franklin","Johnson","Madison","Washington"],"280,000"],
+["Whitehall WMA",["Poinsett"],"111"],
+["Winona WMA",["Garland","Perry","Saline"],"160,000"]
+];
+
+// Sample harvest data has been removed — no fabricated deer or duck harvest
+// numbers are shown anywhere on the site. Real data (WMA roster, waterfowl
+// season/access rules, farming regions) remains in place below.
+const SAMPLE_DATA = {};
+const YEARS = ['2019','2020','2021','2022','2023','2024'];
+
+// Real 2026-27 Arkansas waterfowl season — sourced from AGFC's official season announcement
+const WATERFOWL_SEASON_2026 = {
+  segments: ["Nov 21–29, 2026", "Dec 10–23, 2026", "Dec 26, 2026 – Jan 31, 2027"],
+  duckBag: "6 daily (max 4 mallards/2 hens, 1 scaup, 3 wood ducks, 3 pintails, 2 redheads, 2 canvasbacks, 2 black ducks, 1 mottled duck)",
+  cootBag: "15 daily",
+  possession: "3× the daily bag limit",
+  youthVetHunt: "Feb 6–7, 2027",
+  offWaterTime: "6:30 PM on the last day of regular season, and during Youth/Veteran hunts"
+};
+
+// WMA-specific regulation notes for 2026-27, from AGFC's April 2026 rule changes —
+// real and current, not sample data.
+const WATERFOWL_WMA_NOTES = {
+  "Bayou Meto WMA": "New for 2026-27: portions of Bayou Meto are now non-motorized boat access only, and a waterfowl permit hunt has been established at the Buckingham Flats greentree reservoir.",
+  "Big Lake WMA": "Standard regular-season access applies. One of the state's most consistent big-water duck destinations in the northeast Delta.",
+  "Dave Donaldson Black River WMA": "New for 2026-27: portions are now non-motorized boat access only, and non-residents are prohibited from waterfowl hunting here during the first segment (Nov 21–29, 2026).",
+  "Shirey Bay Rainey Brake WMA": "New for 2026-27: portions of this WMA are now non-motorized boat access only.",
+  "Galla Creek WMA": "New for 2026-27: the entire WMA is now non-motorized boat access only.",
+  "Rex Hancock Black Swamp WMA": "New for 2026-27: a waterfowl permit hunt area has been established at the Wiville West Unit.",
+  "Prairie Bayou WMA": "New for 2026-27: a waterfowl permit hunt area has been established here.",
+  "Ed Gordon Point Remove WMA": "Waterfowl permit hunt opportunities on all moist-soil units begin with the 2027-28 season."
+};
+
+// Approximate center coordinates for the major/well-known WMAs — enough to place a
+// readable label on the map, not survey-grade boundaries. Expand this list over time.
+const MAJOR_WMA_COORDS = {
+  "Sheffield Nelson Dagmar WMA": [34.83, -91.28],
+  "Bayou Meto WMA": [34.42, -91.55],
+  "Rick Evans Grandview Prairie WMA": [33.73, -93.65],
+  "Gene Rush WMA": [36.03, -93.15],
+  "Muddy Creek WMA": [34.75, -93.70],
+  "Hobbs State Park – Conservation Area WMA": [36.35, -93.87],
+  "Camp Robinson WMA": [34.85, -92.35],
+  "Big Lake WMA": [35.95, -90.12],
+  "Buffalo National River WMA": [36.05, -92.75],
+  "White Rock WMA": [35.60, -93.85],
+  "Winona WMA": [34.75, -92.75],
+  "Sylamore WMA": [36.05, -92.20],
+  "Piney Creeks WMA": [35.65, -93.25],
+  "Caney Creek WMA": [34.35, -94.05],
+  "Fort Chaffee WMA": [35.25, -94.10],
+  "Casey Jones WMA": [33.55, -91.65],
+  "Beaver Lake WMA": [36.40, -93.95],
+  "Mount Magazine WMA": [35.15, -93.65],
+  "Dardanelle WMA": [35.30, -93.20],
+  "Poison Springs WMA": [33.55, -93.10],
+  "DeGray Lake WMA": [34.20, -93.10],
+  "Trusten Holder WMA": [33.85, -91.20],
+  "Freddie Black Choctaw Island WMA (East Unit)": [33.85, -91.15],
+  "Cherokee WMA": [35.55, -92.30],
+  "Howard County WMA": [34.05, -94.15]
+};
+
+const WMAS = RAW_WMAS.map((row,i)=>{
+  const [name, counties, acreage] = row;
+  const sample = SAMPLE_DATA[name];
+  const coords = MAJOR_WMA_COORDS[name];
+  return {
+    id: 'wma-' + i,
+    name, counties, acreage,
+    hasData: !!sample,
+    pressure: sample ? sample.pressure : null,
+    harvest: sample ? sample.harvest : null,
+    species: sample ? sample.species : null,
+    lat: coords ? coords[0] : null,
+    lng: coords ? coords[1] : null
+  };
+});
+
+document.getElementById('wmaTotalStat').textContent = WMAS.length + '+';
+
+let activeWmaId = null;
+let chartInstance = null;
+
+// quick chips = the major WMAs that are plotted on the map
+const quickList = document.getElementById('quickList');
+WMAS.filter(w=>w.lat!==null).slice(0,4).forEach(w=>{
+  const chip = document.createElement('span');
+  chip.className='qchip'; chip.textContent=w.name.replace(' WMA','');
+  chip.onclick=()=>selectWMA(w.id);
+  quickList.appendChild(chip);
+});
+
+// map init — no WMA pins; used only for user-dropped hunting spots
+const AR_CENTER = [34.85, -92.5];
+const AR_DEFAULT_ZOOM = 7;
+const map = L.map('map', {scrollWheelZoom:true, zoomControl:true}).setView(AR_CENTER, AR_DEFAULT_ZOOM);
+
+const topoLayer = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+  attribution:'Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap (CC-BY-SA)',
+  maxZoom:17
+});
+// Pure satellite imagery — no roads or place labels layered on top, so WMA
+// markers are the only overlay and stand out clearly against the terrain.
+const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  attribution:'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics',
+  maxZoom:18
+});
+// Hybrid = satellite imagery with roads/town names layered on top — useful when
+// you want the real terrain view but still need to see access roads.
+const hybridLabelsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom:18
+});
+// Plain road map — best for planning driving routes/access points to a WMA.
+const streetsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+  attribution:'Tiles &copy; Esri — Source: Esri, HERE, Garmin, USGS, NGA',
+  maxZoom:19
+});
+
+topoLayer.addTo(map);
+let currentBaseLayers = [topoLayer];
+
+function setMapLayer(which){
+  document.getElementById('layerBtnMap').classList.toggle('active', which==='topo');
+  document.getElementById('layerBtnSat').classList.toggle('active', which==='satellite');
+  document.getElementById('layerBtnHybrid').classList.toggle('active', which==='hybrid');
+  document.getElementById('layerBtnStreets').classList.toggle('active', which==='streets');
+
+  currentBaseLayers.forEach(l=>map.removeLayer(l));
+
+  if(which==='satellite'){
+    currentBaseLayers = [satelliteLayer];
+  }else if(which==='hybrid'){
+    currentBaseLayers = [satelliteLayer, hybridLabelsLayer];
+  }else if(which==='streets'){
+    currentBaseLayers = [streetsLayer];
+  }else{
+    currentBaseLayers = [topoLayer];
+  }
+  currentBaseLayers.forEach(l=>l.addTo(map));
+}
+
+function resetMapView(){
+  map.flyTo(AR_CENTER, AR_DEFAULT_ZOOM, {duration:0.6});
+}
+
+const pressureColor = {low:'#4A6741', med:'#C48A2E', high:'#B5502F'};
+
+// ---- WMA markers: real coordinates where we have them, approximate
+// county-based placement for everything else, so every WMA in the roster
+// shows up on the map somewhere. ----
+const wmaLabelMarkers = {};
+const approxLayer = L.layerGroup(); // toggled on/off by zoom level to avoid clutter
+const APPROX_VISIBLE_AT_ZOOM = 9;
+
+function makeWmaIcon(shortName, isApprox){
+  return L.divIcon({
+    className: 'wma-label' + (isApprox ? ' approx' : ''),
+    html: shortName + (isApprox ? ' *' : ''),
+    iconSize: null
+  });
+}
+
+// Real, plotted WMAs — always visible.
+WMAS.filter(w=>w.lat!==null).forEach(w=>{
+  const shortName = w.name.replace(' WMA','').replace(' (East Unit)','').replace(' (West Unit)','');
+  const marker = L.marker([w.lat, w.lng], {icon: makeWmaIcon(shortName, false), interactive:true}).addTo(map);
+  marker.on('click', ()=>{ selectWMA(w.id); });
+  wmaLabelMarkers[w.id] = marker;
+});
+
+// Everything else — approximate placement near the centroid of its first listed
+// county, spaced out in a small ring so WMAs sharing a county don't stack on
+// top of each other. Only shown once the map is zoomed in enough to be useful.
+const wmasByCounty = {};
+WMAS.filter(w=>w.lat===null).forEach(w=>{
+  const county = w.counties[0];
+  if(!county || !COUNTY_COORDS[county]) return;
+  if(!wmasByCounty[county]) wmasByCounty[county] = [];
+  wmasByCounty[county].push(w);
+});
+
+Object.keys(wmasByCounty).forEach(county=>{
+  const centroid = COUNTY_COORDS[county];
+  const group = wmasByCounty[county];
+  group.forEach((w,i)=>{
+    const angle = (i / Math.max(group.length,1)) * 2 * Math.PI;
+    const radius = 0.05 + (i % 3) * 0.02;
+    const lat = centroid[0] + radius * Math.cos(angle);
+    const lng = centroid[1] + radius * Math.sin(angle);
+    w.approxLat = lat;
+    w.approxLng = lng;
+    const shortName = w.name.replace(' WMA','').replace(' (East Unit)','').replace(' (West Unit)','');
+    const marker = L.marker([lat, lng], {icon: makeWmaIcon(shortName, true), interactive:true});
+    marker.on('click', ()=>{ selectWMA(w.id); });
+    marker.addTo(approxLayer);
+    wmaLabelMarkers[w.id] = marker;
+  });
+});
+
+function updateApproxLayerVisibility(){
+  const shouldShow = map.getZoom() >= APPROX_VISIBLE_AT_ZOOM;
+  const isShown = map.hasLayer(approxLayer);
+  if(shouldShow && !isShown) approxLayer.addTo(map);
+  if(!shouldShow && isShown) map.removeLayer(approxLayer);
+}
+map.on('zoomend', updateApproxLayerVisibility);
+updateApproxLayerVisibility();
+
+// ---- WMA list ----
+const listEl = document.getElementById('wmaList');
+document.getElementById('wmaCount').textContent = `(${WMAS.length})`;
+function renderWmaList(filterCounty){
+  listEl.innerHTML='';
+  const filtered = WMAS.filter(w=> !filterCounty || w.counties.includes(filterCounty));
+  if(filtered.length===0){
+    listEl.innerHTML = `<div class="empty-state">No WMAs found in ${filterCounty} County.</div>`;
+    return;
+  }
+  filtered.forEach(w=>{
+    const item = document.createElement('div');
+    item.className='wma-item' + (w.id===activeWmaId? ' active':'');
+    const countyLabel = w.counties.length ? w.counties.join(', ') + ' Co.' : 'County unlisted';
+    const waterfowlBadge = WATERFOWL_WMA_NOTES[w.name] ? `<span class="no-location-note" style="margin-top:6px;">Waterfowl access info available</span>` : '';
+    item.innerHTML = `
+      <div class="wma-name">${w.name}</div>
+      <div class="wma-meta"><span>${countyLabel}</span><span>${w.acreage} ac</span></div>
+      ${waterfowlBadge}
+    `;
+    item.onclick = ()=> selectWMA(w.id);
+    listEl.appendChild(item);
+  });
+}
+renderWmaList(null);
+countySel.addEventListener('change', ()=> renderWmaList(countySel.value || null));
+
+function focusSearch(){
+  const county = countySel.value;
+  switchTab('wmas');
+  renderWmaList(county || null);
+
+  if(!county){
+    scrollToSection('map-section');
+    return;
+  }
+
+  const centroid = COUNTY_COORDS[county];
+  if(centroid){
+    map.flyTo(centroid, 10, {duration:0.7});
+    // flyTo's zoomend fires updateApproxLayerVisibility automatically, but make
+    // sure approximate WMA markers are visible immediately for this county too.
+    setTimeout(updateApproxLayerVisibility, 750);
+  }
+
+  scrollToSection('map-section');
+}
+
+function scrollToSection(id){
+  const el = document.getElementById(id);
+  if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function switchView(view){
+  const scoutingEl = document.getElementById('view-scouting');
+  const leasingEl = document.getElementById('view-leasing');
+  document.getElementById('modeTabScouting').classList.toggle('active', view==='scouting');
+  document.getElementById('modeTabLeasing').classList.toggle('active', view==='leasing');
+  scoutingEl.style.display = view==='scouting' ? 'block' : 'none';
+  leasingEl.style.display = view==='leasing' ? 'block' : 'none';
+  document.getElementById('assistantFab').style.display = (view==='scouting' && ASSISTANT_ENABLED) ? 'flex' : 'none';
+  if(view!=='scouting'){
+    assistantOpen = false;
+    document.getElementById('assistantPanel').classList.remove('open');
+  }
+  if(view==='leasing') window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function selectWMA(id){
+  const previousActiveId = activeWmaId;
+  activeWmaId = id;
+  const w = WMAS.find(x=>x.id===id);
+  if(!w) return;
+  renderWmaList(countySel.value || null);
+
+  // Clear previous highlight, apply new one, and fly the map to this WMA if we have
+  // a location for it — real or approximate.
+  if(previousActiveId && wmaLabelMarkers[previousActiveId]){
+    wmaLabelMarkers[previousActiveId].getElement()?.classList.remove('active');
+  }
+  if(w.lat !== null){
+    map.flyTo([w.lat, w.lng], 10, {duration:0.7});
+  }else if(w.approxLat !== undefined){
+    map.flyTo([w.approxLat, w.approxLng], 10, {duration:0.7});
+    setTimeout(updateApproxLayerVisibility, 750);
+  }
+  const marker = wmaLabelMarkers[id];
+  if(marker){
+    // wait a tick for the marker element to exist/settle after flyTo/zoom starts
+    setTimeout(()=> marker.getElement()?.classList.add('active'), 400);
+  }
+
+  openRulesPanel(w);
+}
+
+function openRulesPanel(w){
+  document.querySelector('.map-layout').classList.add('with-rules');
+  document.getElementById('rulesPanel').style.display = 'flex';
+
+  document.getElementById('rulesName').textContent = w.name;
+  const countyLabel = w.counties.length ? w.counties.join(', ') + ' County' : 'County unlisted';
+  document.getElementById('rulesSub').textContent = `${countyLabel} · ${w.acreage} acres`;
+
+  const locationNote = w.lat === null
+    ? (w.approxLat !== undefined
+        ? `<div class="no-location-note">Marked at an approximate spot near ${w.counties[0] || 'its county'}'s center — not a surveyed boundary.</div>`
+        : `<div class="no-location-note">This WMA isn't plotted on the map yet.</div>`)
+    : '';
+
+  const waterfowlNote = WATERFOWL_WMA_NOTES[w.name];
+  const waterfowlBlock = waterfowlNote ? `
+    <div class="waterfowl-block">
+      <div class="wf-title">2026-27 waterfowl season</div>
+      <div class="wf-row"><span class="wf-label">Season segments</span><span class="wf-val">${WATERFOWL_SEASON_2026.segments.join(' · ')}</span></div>
+      <div class="wf-row"><span class="wf-label">Duck bag limit</span><span class="wf-val">${WATERFOWL_SEASON_2026.duckBag}</span></div>
+      <div class="wf-row"><span class="wf-label">Coot bag limit</span><span class="wf-val">${WATERFOWL_SEASON_2026.cootBag}</span></div>
+      <div class="wf-row"><span class="wf-label">Possession limit</span><span class="wf-val">${WATERFOWL_SEASON_2026.possession}</span></div>
+      <div class="wf-row"><span class="wf-label">Off water by</span><span class="wf-val">${WATERFOWL_SEASON_2026.offWaterTime}</span></div>
+      <div class="wf-note">${waterfowlNote}</div>
+    </div>
+  ` : '';
+
+  const generalNote = `<div class="no-data-panel" style="padding:20px 0; text-align:left;">General hunting rules for this WMA (season dates by species, weapon restrictions, permit requirements) haven't been loaded from AGFC's regulations yet.${waterfowlNote ? ' Waterfowl-specific rules are shown below since those are loaded.' : " For the full current rulebook, check AGFC's WMA regulations directly."}</div>`;
+
+  document.getElementById('rulesBody').innerHTML = `${locationNote}${generalNote}${waterfowlBlock}`;
+}
+
+function closeRulesPanel(){
+  document.querySelector('.map-layout').classList.remove('with-rules');
+  document.getElementById('rulesPanel').style.display = 'none';
+}
+
+// ---- Tabs ----
+function switchTab(tab){
+  document.getElementById('tabWmas').classList.toggle('active', tab==='wmas');
+  document.getElementById('tabSpots').classList.toggle('active', tab==='spots');
+  document.getElementById('wmasHead').style.display = tab==='wmas' ? 'flex' : 'none';
+  document.getElementById('wmaList').style.display = tab==='wmas' ? 'block' : 'none';
+  document.getElementById('spotList').style.display = tab==='spots' ? 'block' : 'none';
+}
+
+// ---- User hunting spots (private, persisted via window.storage) ----
+let spots = [];
+let pinMode = false;
+let pendingLatLng = null;
+const spotMarkers = {};
+
+async function loadSpots(){
+  try{
+    const result = await window.storage.get('hunting-spots', false);
+    spots = result && result.value ? JSON.parse(result.value) : [];
+  }catch(err){
+    spots = [];
+  }
+  spots.forEach(renderSpotMarker);
+  renderSpotList();
+  updatePinStat();
+}
+
+async function persistSpots(){
+  try{
+    await window.storage.set('hunting-spots', JSON.stringify(spots), false);
+  }catch(err){
+    console.error('Could not save spot', err);
+  }
+}
+
+function updatePinStat(){
+  document.getElementById('pinTotalStat').textContent = spots.length;
+}
+
+function renderSpotMarker(spot){
+  const marker = L.circleMarker([spot.lat, spot.lng], {
+    radius:7, weight:2, color:'#fff', fillColor:'#B5502F', fillOpacity:0.95
+  }).addTo(map);
+  const notesHtml = spot.notes ? `<div class="popup-notes">${escapeHtml(spot.notes)}</div>` : '';
+  marker.bindPopup(`<div class="popup-name">${escapeHtml(spot.name)}</div><div class="popup-meta">${escapeHtml(spot.species || 'No species noted')}</div>${notesHtml}`);
+  spotMarkers[spot.id] = marker;
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function renderSpotList(){
+  const el = document.getElementById('spotList');
+  if(spots.length===0){
+    el.innerHTML = `<div class="empty-state">No hunting spots saved yet. Tap "Add a hunting spot" above, then click anywhere on the map to drop your first pin.</div>`;
+    return;
+  }
+  el.innerHTML = '';
+  spots.forEach(spot=>{
+    const item = document.createElement('div');
+    item.className = 'spot-item';
+    item.innerHTML = `
+      <div class="spot-name">${escapeHtml(spot.name)}<button class="spot-del" title="Delete spot" onclick="deleteSpot('${spot.id}')">&times;</button></div>
+      ${spot.species ? `<div class="spot-species">${escapeHtml(spot.species)}</div>` : ''}
+      ${spot.notes ? `<div class="spot-notes">${escapeHtml(spot.notes)}</div>` : ''}
+    `;
+    item.querySelector('.spot-name').addEventListener('click', (e)=>{
+      if(e.target.classList.contains('spot-del')) return;
+      map.flyTo([spot.lat, spot.lng], 11, {duration:0.6});
+      spotMarkers[spot.id].openPopup();
+    });
+    el.appendChild(item);
+  });
+}
+
+function deleteSpot(id){
+  const spot = spots.find(s=>s.id===id);
+  if(spot && spotMarkers[id]){ map.removeLayer(spotMarkers[id]); delete spotMarkers[id]; }
+  spots = spots.filter(s=>s.id!==id);
+  persistSpots();
+  renderSpotList();
+  updatePinStat();
+}
+
+function togglePinMode(){
+  pinMode = !pinMode;
+  document.getElementById('map').classList.toggle('pin-mode', pinMode);
+  document.getElementById('pinBanner').classList.toggle('show', pinMode);
+  document.getElementById('pinModeBtn').textContent = pinMode ? 'Cancel' : '+ Add a hunting spot';
+}
+
+map.on('click', (e)=>{
+  if(!pinMode) return;
+  pendingLatLng = e.latlng;
+  document.getElementById('pinFormOverlay').classList.add('show');
+});
+
+function cancelPinForm(){
+  document.getElementById('pinFormOverlay').classList.remove('show');
+  document.getElementById('pinName').value = '';
+  document.getElementById('pinSpecies').value = '';
+  document.getElementById('pinNotes').value = '';
+  document.getElementById('pinNameError').classList.remove('show');
+  pendingLatLng = null;
+  if(pinMode) togglePinMode();
+}
+
+function savePinForm(){
+  const nameEl = document.getElementById('pinName');
+  const name = nameEl.value.trim();
+  if(!name){
+    document.getElementById('pinNameError').classList.add('show');
+    return;
+  }
+  document.getElementById('pinNameError').classList.remove('show');
+  const species = document.getElementById('pinSpecies').value.trim();
+  const notes = document.getElementById('pinNotes').value.trim();
+
+  const spot = {
+    id: 'spot-' + Date.now(),
+    name, species, notes,
+    lat: pendingLatLng.lat, lng: pendingLatLng.lng
+  };
+  spots.push(spot);
+  renderSpotMarker(spot);
+  persistSpots();
+  renderSpotList();
+  updatePinStat();
+  switchTab('spots');
+
+  document.getElementById('pinFormOverlay').classList.remove('show');
+  nameEl.value = '';
+  document.getElementById('pinSpecies').value = '';
+  document.getElementById('pinNotes').value = '';
+  pendingLatLng = null;
+  togglePinMode();
+}
+
+// (init calls moved to the end of the script, after all data/functions are defined)
+
+// ---- Land leasing marketplace ----
+// Example placeholder listings so the layout has content on first load.
+// Anything a real visitor submits is saved to shared storage and marked "Your listing".
+const EXAMPLE_LISTINGS = [
+  {id:'ex-1', name:'Cedar Creek Bottoms', county:'Poinsett', acreage:'340', price:'2400', species:'Whitetail deer, duck', desc:'Flooded timber along Cedar Creek with two box blinds already in place. Bottomland hardwood, good acorn drop most years.', contact:'Example listing — not a real contact', example:true},
+  {id:'ex-2', name:'Ouachita Ridge Tract', county:'Polk', acreage:'180', price:'1150', species:'Whitetail deer, turkey', desc:'Steep ridge terrain typical of the Ouachitas, mixed hardwood and pine. One cleared food plot near the north gate.', contact:'Example listing — not a real contact', example:true},
+  {id:'ex-3', name:'White Oak Flats', county:'Arkansas', acreage:'620', price:'4800', species:'Deer, duck, turkey', desc:'Delta row-crop edge bordering hardwood bottoms. Rice field flooded seasonally for waterfowl, deer stands on the tree line.', contact:'Example listing — not a real contact', example:true}
+];
+
+let allListings = [...EXAMPLE_LISTINGS];
+
+async function initLeasing(){
+  const leaseCountySel = document.getElementById('leaseCountySelect');
+  const listCountySel = document.getElementById('listCounty');
+  ARKANSAS_COUNTIES.forEach(c=>{
+    leaseCountySel.appendChild(new Option(c, c));
+    listCountySel.appendChild(new Option(c, c));
+  });
+
+  try{
+    const result = await window.storage.get('land-listings', true);
+    const stored = result && result.value ? JSON.parse(result.value) : [];
+    allListings = [...EXAMPLE_LISTINGS, ...stored];
+  }catch(err){
+    allListings = [...EXAMPLE_LISTINGS];
+  }
+  renderListings();
+}
+
+function renderListings(){
+  const grid = document.getElementById('listingGrid');
+  const county = document.getElementById('leaseCountySelect').value;
+  const maxPrice = document.getElementById('leaseMaxPrice').value;
+
+  const filtered = allListings.filter(l=>{
+    if(county && l.county !== county) return false;
+    if(maxPrice && parseFloat(l.price) > parseFloat(maxPrice)) return false;
+    return true;
+  });
+
+  document.getElementById('listingCount').textContent = `// ${filtered.length} listing${filtered.length===1?'':'s'}`;
+
+  if(filtered.length===0){
+    grid.innerHTML = `<div class="empty-state">No listings match that search yet.</div>`;
+    return;
+  }
+
+  grid.innerHTML = '';
+  filtered.forEach(l=>{
+    const card = document.createElement('div');
+    card.className = 'listing-card';
+    const priceLabel = l.price ? `$${Number(l.price).toLocaleString()}/szn` : 'Price on request';
+    card.innerHTML = `
+      <div class="listing-photo">${l.county} County</div>
+      <div class="listing-body">
+        <div class="listing-top">
+          <div class="listing-name">${escapeHtml(l.name)}${l.example ? '<span class="listing-badge">Example</span>' : (l.mine ? '<span class="listing-badge">Your listing</span>' : '')}</div>
+          <div class="listing-price">${priceLabel}</div>
+        </div>
+        <div class="listing-meta">${l.county} County · ${l.acreage || '—'} acres${l.species ? ' · ' + escapeHtml(l.species) : ''}</div>
+        <div class="listing-desc">${escapeHtml(l.desc || '')}</div>
+        <div class="listing-contact">${l.example ? l.contact : 'Contact: ' + escapeHtml(l.contact)}</div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function openListingForm(){
+  document.getElementById('listingFormOverlay').classList.add('show');
+}
+
+function cancelListingForm(){
+  document.getElementById('listingFormOverlay').classList.remove('show');
+  ['listName','listAcreage','listPrice','listSpecies','listDesc','listContact'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('listCounty').value = '';
+  ['listNameError','listCountyError','listContactError'].forEach(id=>document.getElementById(id).classList.remove('show'));
+}
+
+async function saveListingForm(){
+  const name = document.getElementById('listName').value.trim();
+  const county = document.getElementById('listCounty').value;
+  const contact = document.getElementById('listContact').value.trim();
+
+  let valid = true;
+  document.getElementById('listNameError').classList.toggle('show', !name);
+  document.getElementById('listCountyError').classList.toggle('show', !county);
+  document.getElementById('listContactError').classList.toggle('show', !contact);
+  if(!name || !county || !contact) valid = false;
+  if(!valid) return;
+
+  const listing = {
+    id: 'listing-' + Date.now(),
+    name, county, contact,
+    acreage: document.getElementById('listAcreage').value.trim(),
+    price: document.getElementById('listPrice').value.trim(),
+    species: document.getElementById('listSpecies').value.trim(),
+    desc: document.getElementById('listDesc').value.trim(),
+    mine: true
+  };
+
+  allListings.push(listing);
+  try{
+    const stored = allListings.filter(l=>!l.example);
+    await window.storage.set('land-listings', JSON.stringify(stored), true);
+  }catch(err){
+    console.error('Could not save listing', err);
+  }
+
+  cancelListingForm();
+  renderListings();
+  document.getElementById('listingGrid').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ---- Rivers & water levels (live USGS gauge data) ----
+// Real USGS monitoring sites on major Arkansas rivers relevant to hunting access
+// and waterfowl flooding conditions.
+// Shared state the Scout Assistant reads from — populated by the real fetches
+// above/below, never fabricated separately.
+const lastRiverReadings = {};
+let lastWeatherData = null;
+
+const USGS_SITES = [
+  {id:'07077800', nwpsLid:'clda4', name:'White River', loc:'At Clarendon, AR · Monroe County', note:'Feeds the Bayou Meto and Dagmar bottoms — rising levels here mean more flooded timber for ducks in the Delta.'},
+  {id:'07077555', name:'Cache River', loc:'Near Cotton Plant, AR · Woodruff County', note:'Core Cache River duck-hunting bottoms — this gauge is a good read on flooded green-timber conditions.'},
+  {id:'07072500', name:'Black River', loc:'At Black Rock, AR · Lawrence County', note:'Runs through Dave Donaldson Black River WMA — directly relevant to that WMA\'s access and flooding.'},
+  {id:'07263500', name:'Arkansas River', loc:'At Little Rock, AR', note:'Central Arkansas reference gauge — useful for river-bottom access statewide near the capital.'},
+  {id:'07056000', name:'Buffalo River', loc:'Near St. Joe, AR · Searcy County', note:'Runs near Gene Rush WMA and the Buffalo National River WMA in the Ozark highlands.'},
+  {id:'07362000', name:'Ouachita River', loc:'At Camden, AR · Ouachita County', note:'Southwest Arkansas reference gauge for the Ouachita River bottoms.'}
+];
+
+// Two real, current data sources are used here:
+//  1. NOAA's National Water Prediction Service (api.water.noaa.gov) — used for
+//     gauges where we have a verified NWS gauge ID ("LID"). Same underlying USGS
+//     sensor data, served through NOAA's system.
+//  2. USGS's modernized Water Data API (api.waterdata.usgs.gov) — used for every
+//     other gauge. This replaced USGS's old waterservices.usgs.gov/nwis/iv
+//     endpoint, which is being retired.
+// Both are queried per-site so one gauge failing doesn't take down the section.
+async function fetchFromNWPS(lid){
+  const res = await fetch(`https://api.water.noaa.gov/nwps/v1/gauges/${lid}/stageflow`);
+  if(!res.ok) throw new Error(`NOAA NWPS returned ${res.status}`);
+  const data = await res.json();
+  const readings = {};
+  const obs = data.observed && data.observed.data && data.observed.data.length
+    ? data.observed.data[data.observed.data.length - 1] : null;
+  if(obs){
+    if(obs.primary !== undefined && obs.primary !== null) readings.gageHeight = {value: obs.primary, dateTime: obs.validTime};
+    if(obs.secondary !== undefined && obs.secondary !== null) readings.discharge = {value: obs.secondary, dateTime: obs.validTime};
+  }
+  return readings;
+}
+
+async function fetchFromUSGS(siteId){
+  const url = `https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items?monitoring_location_id=USGS-${siteId}&parameter_code=00065,00060&f=json`;
+  const res = await fetch(url);
+  if(!res.ok) throw new Error(`USGS returned ${res.status}`);
+  const data = await res.json();
+  const readings = {};
+  (data.features || []).forEach(f=>{
+    const p = f.properties;
+    if(p.parameter_code === '00065') readings.gageHeight = {value: p.value, dateTime: p.time};
+    if(p.parameter_code === '00060') readings.discharge = {value: p.value, dateTime: p.time};
+  });
+  return readings;
+}
+
+async function fetchLatestReading(site){
+  if(site.nwpsLid){
+    try{
+      return await fetchFromNWPS(site.nwpsLid);
+    }catch(err){
+      console.error(`NOAA NWPS failed for ${site.name}, falling back to USGS:`, err);
+    }
+  }
+  return await fetchFromUSGS(site.id);
+}
+
+async function loadRivers(){
+  const grid = document.getElementById('riverGrid');
+  grid.innerHTML = '';
+
+  const results = await Promise.allSettled(USGS_SITES.map(site => fetchLatestReading(site)));
+
+  USGS_SITES.forEach((site, i)=>{
+    const result = results[i];
+    const card = document.createElement('div');
+    card.className = 'river-card';
+
+    if(result.status === 'rejected'){
+      console.error(`Reading failed for ${site.name} (${site.id}):`, result.reason);
+      lastRiverReadings[site.name.toLowerCase()] = null;
+      card.innerHTML = `
+        <div class="river-name">${site.name}</div>
+        <div class="river-loc">${site.loc}</div>
+        <div class="river-note">Live reading unavailable right now (${result.reason.message}).</div>
+      `;
+      grid.appendChild(card);
+      return;
+    }
+
+    const r = result.value;
+    if(!r.gageHeight && !r.discharge){
+      lastRiverReadings[site.name.toLowerCase()] = null;
+      card.innerHTML = `
+        <div class="river-name">${site.name}</div>
+        <div class="river-loc">${site.loc}</div>
+        <div class="river-note">No current reading published for this gauge right now.</div>
+      `;
+      grid.appendChild(card);
+      return;
+    }
+
+    const heightVal = r.gageHeight ? parseFloat(r.gageHeight.value).toFixed(1) : null;
+    const dischargeVal = r.discharge ? Math.round(parseFloat(r.discharge.value)) : null;
+    const lastTime = r.gageHeight ? new Date(r.gageHeight.dateTime) : (r.discharge ? new Date(r.discharge.dateTime) : null);
+    const timeLabel = lastTime ? lastTime.toLocaleString('en-US', {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '—';
+    lastRiverReadings[site.name.toLowerCase()] = {name: site.name, loc: site.loc, heightVal, dischargeVal, timeLabel};
+    card.innerHTML = `
+      <div class="river-name">${site.name}</div>
+      <div class="river-loc">${site.loc}</div>
+      <div class="river-readings">
+        <div class="river-reading"><div class="num">${heightVal ?? '—'} ft</div><div class="lab">Gage height</div></div>
+        <div class="river-reading"><div class="num">${dischargeVal !== null ? dischargeVal.toLocaleString() : '—'}</div><div class="lab">Discharge, cfs</div></div>
+      </div>
+      <div class="river-note">${site.note}</div>
+      <div class="river-updated">Updated ${timeLabel}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ---- Header weather + wind ----
+function degToCompass(deg){
+  const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+  return dirs[Math.round(deg / 22.5) % 16];
+}
+
+async function loadWeather(){
+  const widget = document.getElementById('weatherWidget');
+  // Default center point: Little Rock, AR. Swapping this for the user's
+  // selected county centroid is the natural next step.
+  const lat = 34.7465, lng = -92.2896, locLabel = 'Little Rock, AR';
+  try{
+    const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,wind_speed_10m,wind_direction_10m,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph`);
+    if(!res.ok) throw new Error('weather request failed');
+    const data = await res.json();
+    const c = data.current;
+    const temp = Math.round(c.temperature_2m);
+    const windSpeed = Math.round(c.wind_speed_10m);
+    const windDir = degToCompass(c.wind_direction_10m);
+    lastWeatherData = {temp, windSpeed, windDir, locLabel};
+    widget.innerHTML = `
+      <span class="wx-temp">${temp}°F</span>
+      <span class="wx-divider">|</span>
+      <span class="wx-wind"><span class="wx-arrow" style="transform:rotate(${c.wind_direction_10m}deg);">↓</span>${windDir} ${windSpeed} mph</span>
+      <span class="wx-divider">|</span>
+      <span class="wx-loc">${locLabel}</span>
+    `;
+  }catch(err){
+    widget.innerHTML = `<span class="wx-loc">Weather unavailable</span>`;
+  }
+}
+
+// ---- Farming & crop data ----
+document.getElementById('progressAsOf').textContent = 'USDA NASS Crop Progress · week of Aug 17–23, 2026';
+
+const farmCountySel = document.getElementById('farmCountySelect');
+ARKANSAS_COUNTIES.forEach(c=>{
+  const o = document.createElement('option'); o.value=c; o.textContent=c; farmCountySel.appendChild(o);
+});
+
+// Real farming regions of Arkansas, sourced from Arkansas Farm Bureau and USDA's
+// Census of Agriculture. Every county is covered — this is a genuine regional
+// classification, not per-county fabricated figures.
+const REGION_PROFILES = {
+  delta: {
+    label: "Delta / Mississippi Alluvial Plain",
+    crops: ["Rice","Soybeans","Corn","Cotton"],
+    detail: "Arkansas is the nation's #1 rice producer, and this belt of eastern counties grows most of it, alongside heavy soybean, corn, and cotton acreage — the most row-crop-dense part of the state.",
+    windows: ["Corn — late Aug through September","Rice — September through October","Soybeans — September through October","Cotton — October through November"]
+  },
+  riverValley: {
+    label: "Arkansas River Valley",
+    crops: ["Soybeans","Wheat","Corn","Cattle pasture","Poultry"],
+    detail: "A mixed belt — row crops in the river bottoms, cattle and poultry operations on the higher ground around them.",
+    windows: ["Winter wheat — June","Corn — late Aug through September","Soybeans — September through October"]
+  },
+  gulf: {
+    label: "West Gulf Coastal Plain",
+    crops: ["Timber","Cattle pasture","Cotton","Soybeans"],
+    detail: "Southwest Arkansas mixes commercial timberland with cattle grazing and pockets of row-crop farming in the bottoms.",
+    windows: ["Hay cuttings — May/June and again in August","Row crops where present — September through October"]
+  },
+  uplands: {
+    label: "Ozark / Ouachita Highlands",
+    crops: ["Hay","Cattle pasture","Timber","Poultry"],
+    detail: "Rougher terrain means little row-crop farming here — pasture, hay, and timber dominate, with poultry houses common throughout.",
+    windows: ["Hay cuttings — late May through June, then again in August"]
+  }
+};
+
+const COUNTY_REGION = {
+  "Arkansas":"delta","Ashley":"delta","Chicot":"delta","Clay":"delta","Craighead":"delta","Crittenden":"delta",
+  "Cross":"delta","Desha":"delta","Drew":"delta","Greene":"delta","Jackson":"delta","Jefferson":"delta","Lee":"delta",
+  "Lincoln":"delta","Lonoke":"delta","Mississippi":"delta","Monroe":"delta","Phillips":"delta","Poinsett":"delta",
+  "Prairie":"delta","St. Francis":"delta","White":"delta","Woodruff":"delta","Randolph":"delta","Lawrence":"delta","Independence":"delta",
+  "Bradley":"gulf","Calhoun":"gulf","Clark":"gulf","Columbia":"gulf","Dallas":"gulf","Hempstead":"gulf","Hot Spring":"gulf",
+  "Howard":"gulf","Lafayette":"gulf","Little River":"gulf","Miller":"gulf","Nevada":"gulf","Ouachita":"gulf","Pike":"gulf",
+  "Sevier":"gulf","Union":"gulf","Grant":"gulf","Cleveland":"gulf",
+  "Conway":"riverValley","Crawford":"riverValley","Faulkner":"riverValley","Franklin":"riverValley","Johnson":"riverValley",
+  "Logan":"riverValley","Perry":"riverValley","Pope":"riverValley","Pulaski":"riverValley","Saline":"riverValley",
+  "Sebastian":"riverValley","Scott":"riverValley","Yell":"riverValley","Garland":"riverValley",
+  "Baxter":"uplands","Benton":"uplands","Boone":"uplands","Carroll":"uplands","Cleburne":"uplands","Fulton":"uplands",
+  "Izard":"uplands","Madison":"uplands","Marion":"uplands","Montgomery":"uplands","Newton":"uplands","Polk":"uplands",
+  "Searcy":"uplands","Sharp":"uplands","Stone":"uplands","Van Buren":"uplands","Washington":"uplands"
+};
+
+function lookupFarmCounty(){
+  const county = farmCountySel.value;
+  const resultsGrid = document.getElementById('farmResultsGrid');
+  const emptyState = document.getElementById('farmEmptyState');
+  if(!county){
+    resultsGrid.style.display = 'none';
+    emptyState.style.display = 'block';
+    return;
+  }
+  const regionKey = COUNTY_REGION[county];
+  const region = REGION_PROFILES[regionKey];
+  emptyState.style.display = 'none';
+  resultsGrid.style.display = 'grid';
+
+  document.getElementById('farmCountyName').textContent = county + ' County';
+  document.getElementById('farmCountySub').textContent = region.label;
+  document.getElementById('farmRegionDetail').textContent = region.detail;
+  document.getElementById('farmCropTags').innerHTML = region.crops.map(c=>`<span class="stag">${c}</span>`).join('');
+  document.getElementById('farmHarvestWindow').innerHTML = region.windows.map(w=>`<div>${w}</div>`).join('');
+}
+
+// ---- Scout Assistant ----
+// If ASSISTANT_API_URL is set (see assistant-backend/README.md for how to
+// deploy it), questions go to a real Claude-backed endpoint that reasons over
+// this site's real data. If it's blank, or the call fails for any reason, this
+// automatically falls back to the local rule-based answerAssistantQuery() —
+// less capable, but always available with zero setup.
+// Set to true when you're ready to bring the Scout Assistant back.
+const ASSISTANT_ENABLED = false;
+const ASSISTANT_API_URL = ''; // e.g. 'https://your-project.vercel.app/api/assistant'
+
+let assistantOpen = false;
+let assistantHistory = []; // {role, content} pairs sent to the real AI for follow-up context
+
+function toggleAssistant(){
+  assistantOpen = !assistantOpen;
+  document.getElementById('assistantPanel').classList.toggle('open', assistantOpen);
+  if(assistantOpen && document.getElementById('assistantMessages').children.length === 0){
+    const mode = ASSISTANT_API_URL ? "I can reason across this site's real data and hold a real conversation." : "I'm running in basic mode right now (matching your question against fixed data) — a smarter, fully conversational version needs its backend connected. See assistant-backend/README.md.";
+    addAssistantMessage('bot', `Hey — I'm the Scout Assistant. ${mode} Ask about any WMA, county farming info, live river levels, deer/turkey/waterfowl seasons, licensing, or today's weather.`);
+    renderAssistantSuggestions(["What's the water level on the White River?", "Tell me about Bayou Meto WMA", "What crops grow in Poinsett County?", "What's duck season this year?"]);
+  }
+  if(assistantOpen) document.getElementById('assistantInput').focus();
+}
+
+function addAssistantMessage(role, text){
+  const container = document.getElementById('assistantMessages');
+  const msg = document.createElement('div');
+  msg.className = `a-msg ${role}`;
+  msg.innerHTML = `<div class="a-label">${role==='bot' ? 'Scout Assistant' : 'You'}</div>${text}`;
+  container.appendChild(msg);
+  container.scrollTop = container.scrollHeight;
+  return msg;
+}
+
+function renderAssistantSuggestions(list){
+  const el = document.getElementById('assistantSuggestions');
+  el.innerHTML = '';
+  list.forEach(s=>{
+    const chip = document.createElement('span');
+    chip.className = 'a-suggestion';
+    chip.textContent = s;
+    chip.onclick = ()=>{ document.getElementById('assistantInput').value = s; sendAssistantMessage(); };
+    el.appendChild(chip);
+  });
+}
+
+async function sendAssistantMessage(){
+  const input = document.getElementById('assistantInput');
+  const text = input.value.trim();
+  if(!text) return;
+  addAssistantMessage('user', escapeHtml(text));
+  input.value = '';
+  renderAssistantSuggestions([]);
+
+  if(!ASSISTANT_API_URL){
+    setTimeout(()=>{
+      const answer = answerAssistantQuery(text);
+      addAssistantMessage('bot', answer.text);
+      renderAssistantSuggestions(answer.suggestions || []);
+    }, 250);
+    return;
+  }
+
+  const thinkingMsg = addAssistantMessage('bot', '<em>Thinking…</em>');
+
+  // Pass along whatever live data is already loaded so the real AI can reason
+  // about current conditions, not just static facts.
+  const liveContext = {
+    riverReadings: lastRiverReadings,
+    weather: lastWeatherData
+  };
+
+  try{
+    const res = await fetch(ASSISTANT_API_URL, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ question: text, liveContext, history: assistantHistory })
+    });
+    if(!res.ok) throw new Error(`Backend returned ${res.status}`);
+    const data = await res.json();
+    if(!data.answer) throw new Error('Backend response had no answer');
+
+    thinkingMsg.innerHTML = `<div class="a-label">Scout Assistant</div>${escapeHtml(data.answer)}`;
+    assistantHistory.push({role:'user', content:text}, {role:'assistant', content:data.answer});
+    if(assistantHistory.length > 16) assistantHistory = assistantHistory.slice(-16);
+  }catch(err){
+    console.error('Scout Assistant backend call failed, falling back to basic mode:', err);
+    const answer = answerAssistantQuery(text);
+    thinkingMsg.innerHTML = `<div class="a-label">Scout Assistant</div>${answer.text} <em>(basic mode — the AI backend didn't respond)</em>`;
+    renderAssistantSuggestions(answer.suggestions || []);
+  }
+}
+
+// Real 2026-27 deer season, 2027 turkey season, and licensing info — sourced from
+// AGFC's official zone/season pages. Deer and turkey dates are genuinely
+// zone-specific (20 deer zones), so what's stored here is the statewide framework
+// with explicit caveats, not a claim to know every zone's exact closing date.
+const DEER_SEASON_2026 = {
+  earlyBuckArchery: "Aug 29–31, 2026 (statewide, buck-only)",
+  archery: "Sept 26, 2026 – Feb 28, 2027 (statewide — the longest season, same everywhere)",
+  altFirearms: "Varies by zone — generally mid-to-late October plus a mid-December segment",
+  youthModernGun: "Nov 7–8, 2026 and Jan 2–3, 2027 (statewide, some WMA-specific exceptions)",
+  modernGun: "Opens Nov 14, 2026 statewide; closing dates vary by zone from Nov 22 through Dec 28",
+  christmasHunt: "Dec 26–28, 2026 (statewide)",
+  bagLimitNote: "Most zones: 4 deer total, no more than 2 antlered bucks — but several zones set their own limit (3, 4, or 5), so this varies",
+  cwdNote: "CWD Management Zone counties include Craighead, Jackson, Mississippi, and Randolph (antler restrictions differ inside that zone) — verify your county before hunting"
+};
+const TURKEY_SEASON_2027 = {
+  youthHunt: "Apr 10–11, 2027 in Zones 1, 1A, 2, and 2A (ages 6–15)",
+  bagLimit: "2 legal turkeys statewide, no more than 1 per day, only 1 during the first 7 days of your zone's regular season — no hens ever, including bearded hens",
+  wmaBagLimit: "1 legal turkey per individual WMA, regardless of the statewide limit",
+  note: "Regular season dates vary significantly by zone (some zones run into early May with a 2-bird limit, others close earlier with just 1 bird) — check AGFC's turkey zone page for your specific zone before hunting"
+};
+const LICENSE_INFO = {
+  residentBasic: "Resident annual hunting license: about $10.50",
+  nonresidentAllGame: "Non-resident Annual All Game License: about $410, includes 6 deer tags",
+  nonresidentShort: "Shorter non-resident options exist too: 5-day (about $225, 2 tags) or 3-day (about $175, 1 tag)",
+  wmaPermit: "Everyone needs a free WMA Use Permit to hunt public wildlife management areas",
+  waterfowlStamp: "Waterfowl hunters also need Arkansas's Non-resident Waterfowl Stamp (~$50, non-residents) and the Federal Duck Stamp (~$25)",
+  hunterEd: "Hunter education is required for anyone born after 1968"
+};
+
+function answerAssistantQuery(rawQuery){
+  const q = rawQuery.toLowerCase();
+
+  // Real, sourced flood/hunting-closure thresholds tied to exact gauges we track.
+  // Not fabricated "ideal levels" — these are actual published AGFC/USFWS rules.
+  const FLOOD_THRESHOLDS = {
+    'white river': {
+      text: "I don't have a verified \"ideal\" hunting level for the White River generally, but there is one real, specific threshold: Cache River NWR's Flood Prone Region D closes all deer and turkey hunting when the White River gauge at Clarendon — the exact gauge I track — reaches 28 ft, and reopens once it falls to 27 ft or below."
+    }
+  };
+
+  // 1. "Best/ideal/good water level to hunt" — the question people actually want
+  // answered, but one I can't safely guess at. AGFC's real GTR target levels are
+  // measured at internal gauges specific to each flooded area (like "Bo Dock" or
+  // "7-Mile"), not the general USGS river-stage gauges this site tracks, so I
+  // can't reliably convert between the two.
+  const riverNames = ['white river','cache river','black river','arkansas river','buffalo river','ouachita river'];
+  const askingIdealLevel = (q.includes('best') || q.includes('ideal') || q.includes('good level') || q.includes('optimal')) && (q.includes('level') || q.includes('hunt'));
+  if(askingIdealLevel){
+    const matchedForIdeal = riverNames.find(r => q.includes(r)) || riverNames.find(r => q.includes(r.split(' ')[0]));
+    let text = `I can't give you a reliable "ideal level" for river hunting conditions — AGFC sets real flood/target levels for each greentree reservoir at its own internal gauge (things like "Bo Dock" or "7-Mile"), which don't line up with the general river-stage gauges this site tracks, so converting between them would be a guess I'm not willing to make.`;
+    if(matchedForIdeal && FLOOD_THRESHOLDS[matchedForIdeal]){
+      text += ' ' + FLOOD_THRESHOLDS[matchedForIdeal].text;
+    }
+    text += ` As a general (not site-specific) rule, dabbling ducks feed best in 4–18 inches of water over the forest floor — but the real, current, area-by-area numbers come from AGFC's own Weekly Waterfowl Report during season, published at agfc.com.`;
+    return {text, suggestions:["What's the water level on the White River?", "What's duck season this year?"]};
+  }
+
+  // 2. Specific river / water level lookup
+  const matchedRiver = riverNames.find(r => q.includes(r.split(' ')[0].toLowerCase()) && q.includes('river')) || riverNames.find(r => q.includes(r));
+  if(matchedRiver && (q.includes('water') || q.includes('level') || q.includes('gauge') || q.includes('gage') || q.includes('river') || q.includes('flood'))){
+    const r = lastRiverReadings[matchedRiver];
+    if(r === undefined){
+      return {text:"I haven't loaded river data yet — give the page a second to finish loading, then ask again.", suggestions:["What's the water level on the White River?"]};
+    }
+    if(r === null){
+      return {text:`I don't have a working live reading for the ${capitalize(matchedRiver)} right now — the gauge feed failed to load. Check the River levels section for the specific error.`};
+    }
+    let text = `The ${r.name} gauge (${r.loc}) is reading <strong>${r.heightVal ?? '—'} ft</strong> gage height and <strong>${r.dischargeVal !== null ? r.dischargeVal.toLocaleString() : '—'} cfs</strong> discharge, last updated ${r.timeLabel}.`;
+    if(matchedRiver === 'white river' && r.heightVal){
+      const h = parseFloat(r.heightVal);
+      text += h >= 28 ? ' That\'s at or above 28 ft — Cache River NWR\'s flood-prone zone would be closed to deer/turkey hunting at this level.' : h >= 26 ? ' Worth watching — Cache River NWR closes deer/turkey hunting in its flood-prone zone at 28 ft.' : '';
+    }
+    return {text};
+  }
+  if(q.includes('water level') || q.includes('river level') || (q.includes('river') && !matchedRiver)){
+    const known = Object.values(lastRiverReadings).filter(Boolean);
+    if(known.length === 0){
+      return {text:"River data hasn't finished loading yet — check the River levels section, or ask me again in a moment."};
+    }
+    const lines = known.map(r=>`${r.name}: ${r.heightVal ?? '—'} ft, ${r.dischargeVal !== null ? r.dischargeVal.toLocaleString() : '—'} cfs`).join('<br>');
+    return {text:`Here's what I've got across the tracked gauges:<br>${lines}`};
+  }
+
+  // 2. Waterfowl season / bag limits
+  if(q.includes('duck season') || q.includes('waterfowl') || q.includes('bag limit') || (q.includes('duck') && (q.includes('season') || q.includes('limit')))){
+    return {text:`2026-27 duck season runs ${WATERFOWL_SEASON_2026.segments.join(', ')}. Daily duck bag limit is ${WATERFOWL_SEASON_2026.duckBag}. Coot limit is ${WATERFOWL_SEASON_2026.cootBag}, possession is ${WATERFOWL_SEASON_2026.possession}. Off the water by ${WATERFOWL_SEASON_2026.offWaterTime}.`, suggestions:["Tell me about Bayou Meto WMA"]};
+  }
+
+  // 2b. Deer season
+  if(q.includes('deer season') || q.includes('modern gun') || q.includes('muzzleloader') || q.includes('alternative firearms') || (q.includes('deer') && (q.includes('season') || q.includes('archery') || q.includes('gun'))) || (q.includes('archery') && q.includes('season'))){
+    const d = DEER_SEASON_2026;
+    return {
+      text:`2026-27 Arkansas deer season (statewide framework — exact closing dates vary by zone, there are 20 of them):<br>Early buck archery: ${d.earlyBuckArchery}<br>Archery: ${d.archery}<br>Alternative firearms: ${d.altFirearms}<br>Youth modern gun: ${d.youthModernGun}<br>Modern gun: ${d.modernGun}<br>Christmas hunt: ${d.christmasHunt}<br>Bag limit: ${d.bagLimitNote}<br>${d.cwdNote}. Confirm your specific zone's exact dates on AGFC's site before hunting — this is the general framework, not a substitute for your zone's official dates.`,
+      suggestions:["What's duck season this year?", "What license do I need?"]
+    };
+  }
+
+  // 2c. Turkey season
+  if(q.includes('turkey season') || (q.includes('turkey') && (q.includes('season') || q.includes('limit') || q.includes('youth')))){
+    const t = TURKEY_SEASON_2027;
+    return {
+      text:`Spring 2027 Arkansas turkey season is zone-specific — dates vary a lot by zone (some run into early May with a 2-bird limit, others close earlier with 1 bird). Youth hunt: ${t.youthHunt}. Statewide bag limit: ${t.bagLimit}. On WMAs specifically: ${t.wmaBagLimit}. ${t.note}`,
+      suggestions:["What license do I need?"]
+    };
+  }
+
+  // 2d. Licensing
+  if(q.includes('license') || q.includes('permit') || q.includes('tag cost') || q.includes('how much') && (q.includes('hunt') || q.includes('license'))){
+    const l = LICENSE_INFO;
+    return {text:`${l.residentBasic}. ${l.nonresidentAllGame}. ${l.nonresidentShort}. ${l.wmaPermit}. ${l.waterfowlStamp}. ${l.hunterEd}. Prices and rules can change between seasons — confirm on AGFC's licensing page before buying.`};
+  }
+
+  // 3. County farming lookup
+  const matchedCounty = ARKANSAS_COUNTIES.find(c => q.includes(c.toLowerCase()));
+  if(matchedCounty && (q.includes('crop') || q.includes('farm') || q.includes('harvest') || q.includes('grow'))){
+    const regionKey = COUNTY_REGION[matchedCounty];
+    const region = REGION_PROFILES[regionKey];
+    const wmaCount = WMAS.filter(w=>w.counties.includes(matchedCounty)).length;
+    return {text:`${matchedCounty} County is in the ${region.label} region. Primary crops: ${region.crops.join(', ')}. ${region.detail} It also has ${wmaCount} WMA${wmaCount===1?'':'s'} in the roster.`, suggestions:[`What WMAs are in ${matchedCounty} County?`]};
+  }
+
+  // 4. County -> list WMAs
+  if(matchedCounty && (q.includes('wma') || q.includes('hunt') || q.includes('where'))){
+    const inCounty = WMAS.filter(w=>w.counties.includes(matchedCounty));
+    if(inCounty.length === 0) return {text:`I don't have any WMAs listed for ${matchedCounty} County.`};
+    const names = inCounty.slice(0,8).map(w=>w.name.replace(' WMA','')).join(', ');
+    return {text:`${matchedCounty} County has ${inCounty.length} WMA${inCounty.length===1?'':'s'} in the roster: ${names}${inCounty.length>8 ? ', and more — search the county in the WMA map for the full list.' : '.'}`};
+  }
+
+  // 5. Specific WMA lookup
+  const matchedWma = WMAS.find(w => q.includes(w.name.replace(' WMA','').toLowerCase()));
+  if(matchedWma){
+    const countyLabel = matchedWma.counties.length ? matchedWma.counties.join(', ') + ' County' : 'county unlisted';
+    let text = `${matchedWma.name} is in ${countyLabel}, about ${matchedWma.acreage} acres.`;
+    const wfNote = WATERFOWL_WMA_NOTES[matchedWma.name];
+    if(wfNote) text += ` Waterfowl note: ${wfNote}`;
+    else text += ` No general hunting-rules data is loaded for this WMA yet — check AGFC's regulations directly for season dates and restrictions.`;
+    return {text, suggestions:[`What crops grow near ${matchedWma.counties[0] || 'there'}?`]};
+  }
+
+  // 6. Weather / wind
+  if(q.includes('weather') || q.includes('wind') || q.includes('temperature') || q.includes('forecast')){
+    if(!lastWeatherData) return {text:"Weather hasn't finished loading yet — check the top of the page, or ask again in a moment."};
+    return {text:`Right now it's ${lastWeatherData.temp}°F with wind out of the ${lastWeatherData.windDir} at ${lastWeatherData.windSpeed} mph (reference point: ${lastWeatherData.locLabel}).`};
+  }
+
+  // 7. Statewide crop progress
+  if(q.includes('crop progress') || q.includes('harvest progress') || (q.includes('rice') && q.includes('harvest')) || (q.includes('corn') && q.includes('harvest'))){
+    return {text:"As of the most recent USDA report: rice was 16% harvested, corn 21% harvested, and cotton 27% bolls open statewide. Corn is running ahead of both last year and the 5-year average."};
+  }
+
+  return {
+    text:"I can only answer from what's actually loaded on this site — a specific WMA, a county's farming region, a tracked river gauge, this year's waterfowl rules, or today's weather. Try rephrasing, or tap one of these:",
+    suggestions:["What's the water level on the White River?", "Tell me about Bayou Meto WMA", "What crops grow in Poinsett County?", "What's duck season this year?"]
+  };
+}
+
+function capitalize(str){
+  return str.replace(/\b\w/g, c=>c.toUpperCase());
+}
+
+
+// ---- Startup — runs last, after every function and dataset above is defined ----
+selectWMA(WMAS[0].id);
+loadSpots();
+loadWeather();
+loadRivers();
+initLeasing();
+</script>
+
+<!-- Scout Assistant is paused for now — all the code (rule-based + optional real-AI
+     backend in assistant-backend/) is still here for whenever we come back to it.
+     Set this to remove "display:none" to bring it back. -->
+<button class="assistant-fab" id="assistantFab" style="display:none;" onclick="toggleAssistant()">Ask the Scout</button>
+
+<div class="assistant-panel" id="assistantPanel">
+  <div class="assistant-header">
+    <div>
+      <div class="a-title">Scout Assistant</div>
+      <div class="a-sub">// answers pulled from this site's real data only</div>
+    </div>
+    <button class="assistant-close" onclick="toggleAssistant()" aria-label="Close">&times;</button>
+  </div>
+  <div class="assistant-messages" id="assistantMessages"></div>
+  <div class="assistant-suggestions" id="assistantSuggestions"></div>
+  <div class="assistant-input-row">
+    <input type="text" id="assistantInput" placeholder="Ask about a WMA, river, county, or duck season..." onkeydown="if(event.key==='Enter') sendAssistantMessage()">
+    <button onclick="sendAssistantMessage()">Ask</button>
+  </div>
+</div>
+
+</body>
+</html>
